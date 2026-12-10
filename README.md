@@ -17,7 +17,7 @@ escenarios de integración, desde la perspectiva de un arquitecto técnico de so
 | **`index.html`** | Consola de arquitectura: datos, APIs, SID y escenarios para trabajar. |
 | **`academia.html`** | Guía visual de formación: 9 diagramas explicados desde cero, con glosario. |
 | `docs/diagramas-mermaid.md` | Fuentes Mermaid de los 9 diagramas, listas para renderizar. |
-| `docs/guia-aprendizaje-bss-oss.md` | Guía de aprendizaje: del repositorio a los dominios BSS/OSS, con mapeo a eTOM/SID/APIs y autoevaluación. |
+| `docs/guia-aprendizaje-bss-oss.md` | Guía de aprendizaje: del repositorio a los dominios BSS/OSS, con mapeo a eTOM/SID/APIs, configuración e integración por componente y autoevaluación. |
 
 La consola es para quien ya tiene contexto; la guía visual es para quien empieza. Comparten el
 mismo criterio: cada afirmación lleva su nivel de verificación.

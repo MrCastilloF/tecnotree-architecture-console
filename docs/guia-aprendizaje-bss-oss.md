@@ -33,6 +33,18 @@ HTML, CSS y JavaScript estático, sin backend, sin dependencias y sin build (`RE
 | **[D]** | Derivación de quien escribe (por ejemplo, asignar un área eTOM a una solución); se explica el método |
 | **[NV]** | No verificado: el repositorio no lo dice y no hay fuente para afirmarlo |
 
+### 0.3 Ruta de lectura sugerida
+
+| Si buscas… | Ve a |
+|---|---|
+| Empezar de cero con el vocabulario | §1 Glosario |
+| Entender cómo encajan eTOM, SID, ODA y las APIs | §2 Marco conceptual |
+| Saber qué hay dentro del repositorio y dónde | §3 Anatomía |
+| Ver el mapeo componente → proceso → entidad → API | §4 Mapeo |
+| Seguir un alta, un cambio o un cobro paso a paso | §5 Flujos |
+| Diseñar la configuración y las interfaces | §6 Configuración e integración |
+| Poner a prueba lo aprendido | §8 Autoevaluación |
+
 ---
 
 ## 1. Glosario
@@ -317,7 +329,247 @@ Pero `SCENARIOS[charging]` **no incluye un paso de mediación**: pasa de Diamete
 
 ---
 
-## 6. Límites de lo que el repositorio permite afirmar
+## 6. Configuración e integración, componente por componente
+
+Esta sección baja un nivel: qué se parametriza en cada pieza y cómo se conecta con las demás. Es el puente entre el mapa conceptual (§2) y el taller de diseño.
+
+**Cómo leerla.** Cada bloque trae tres partes: *Configuración* (lo que se ajusta en el producto), *Integración* (interfaz, patrón y errores) y *En el repositorio* (qué está cubierto, con ruta, y qué no). Los detalles de la especificación van marcados **[E]**; las prácticas de integración, **[D]**; lo que el repositorio documenta, **[R]**; lo ausente, **[NV]**.
+
+> **Aviso de alcance.** El repositorio **no contiene parámetros reales de configuración** de ningún producto: no hay ficheros de configuración, ni esquemas, ni valores de despliegue, ni manuales. Lo que sigue es el detalle del estándar y de la práctica de integración, anclado al repositorio solo donde hay una referencia verificable. Ningún valor concreto de Tecnotree debe tomarse de aquí: se pide al proveedor.
+
+### 6.1 TM Forum (el marco que hace posible la integración)
+
+**Configuración**
+- Fijar por contrato **API + versión + perfil de conformidad**; el número TMF no basta. **[E]**
+- Registrar cada API en el gateway con su scope y su cuota. **[D]**
+- Declarar qué se certifica: producto, API y versión. **[E]**
+
+**Integración**
+- Dos planos complementarios: REST síncrono para transacciones, eventos para cambios de estado. **[D]**
+- La suscripción a eventos evita el *polling* y reduce acoplamiento. **[E]**
+
+**En el repositorio:** `APIS` (40 entradas, **sin campo de versión**) y `TABS` (pestañas de la sección 03). La matriz de `academia.html` (§d2) graduúa la alineación con `●/◐/○`.
+
+### 6.2 BSS
+
+**Configuración**
+- Modelo de cliente y cuenta: jerarquía, moneda, ciclo de facturación. **[E]**
+- Catálogo y precios como fuente única; el billing **no** replica precios. **[D]**
+- Calendario de cierre y reglas de prorrateo. **[E]**
+- Impuestos y retenciones por país. **[E]**
+
+**Integración**
+- Canales → API Gateway → BSS; nunca el canal contra la base de datos. **[D]**
+- BSS → OSS mediante TMF641; BSS ↔ red a través del OCS. **[E]**
+- El BSS publica eventos de producto para que CVM y analítica no consulten el transaccional. **[D]**
+
+**En el repositorio:** 10 soluciones con capa `BSS` (`SOLUTIONS[].layer`) y la banda `bss` con 8 nodos (`ARCH`).
+
+### 6.3 OSS
+
+**Configuración**
+- Un adaptador por tecnología y por *vendor*; plantillas versionadas. **[D]**
+- Inventario de referencia antes de activar: sin él, la activación no es determinista. **[D]**
+- Ventanas de cambio y *timeouts* por tipo de tarea. **[D]**
+
+**Integración**
+- Recibe TMF641/TMF652 y ejecuta TMF640; escribe el resultado en TMF638/TMF639. **[E]**
+- Patrón asíncrono: `202 Accepted` + callback o consulta de estado. **[E]**
+- Compensación obligatoria cuando un paso posterior falla. **[D]**
+
+**En el repositorio:** 3 soluciones con capa `OSS`, **todas con confianza `B`**; `ETOM` califica 2.1 como Media, 2.2 como Baja y 2.3 como Media. Es la zona menos verificable del mapa.
+
+### 6.4 eTOM
+
+**Configuración**
+- El mapa de procesos **no se configura en un software**: se adapta al operador (niveles 1 a 3) y se le asigna un dueño. **[D]**
+- RACI por proceso y KPI por nivel 2. **[D]**
+
+**Integración**
+- No tiene interfaz técnica. Es el contrato organizativo que decide quién ejecuta cada paso y, por tanto, qué sistema lo expone. **[D]**
+- Se usa para detectar huecos: un proceso sin sistema es un proceso manual. **[D]**
+
+**En el repositorio:** `ETOM` (12 filas) relaciona proceso, cobertura y capa. La descomposición a nivel 3 no aparece: **[NV]**.
+
+### 6.5 SID
+
+**Configuración**
+- Modelo canónico: identificadores únicos, cardinalidades y reglas de deduplicación. **[E]**
+- Extensiones locales documentadas (un campo nuevo, no una entidad paralela). **[D]**
+- Mapeo campo a campo entre sistemas. **[D]**
+
+**Integración**
+- Cada entidad se expone por una API (637 producto, 638 servicio, 639 recurso). **[E]**
+- El identificador debe ser el mismo en todos los dominios; si cambia, hay duplicados. **[D]**
+
+**En el repositorio:** 16 entidades y 17 relaciones (`SID`). **Faltan** saldo, `ServiceOrder` y `ResourceOrder` pese a que TMF641/652/654 sí están en `APIS`.
+
+### 6.6 ODA
+
+**Configuración**
+- Unidades de despliegue y sus contratos: qué componente expone qué API. **[E]**
+- Separación por dominio para poder sustituir una pieza sin rehacer el resto. **[D]**
+
+**Integración**
+- Los componentes se hablan **solo** por Open API y eventos; el acoplamiento por base de datos compartida rompe el modelo. **[D]**
+
+**En el repositorio:** `MX_COLS` incluye ODA y `MX_ROWS` la marca como `◐` (declarada a nivel de suite, sin detalle por producto).
+
+### 6.7 Open API: el patrón técnico de cualquier integración
+
+Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
+
+**Configuración de la interfaz**
+- Versión explícita en el contrato y en la ruta del servicio. **[E]**
+- Paginación por `offset` y `limit`. **[E]**
+- Filtros por atributo y respuesta parcial por `fields`. **[E]**
+- Notificaciones por registro de *listener* y callback. **[E]**
+- Seguridad OAuth2 con *scopes* por API. **[D]**
+- Códigos de error consistentes (400, 401, 404, 409, 422, 429, 500) con cuerpo de error. **[D]**
+
+**Integración**
+- Contrato primero: publicar el OpenAPI, generar mocks, integrar después. **[D]**
+- Idempotencia en creación mediante clave de negocio o `externalId`. **[D]**
+- Reintentos con *backoff* solo en 5xx y 429; nunca en 4xx de validación. **[D]**
+
+**En el repositorio:** `APIS[].ops` es una cadena descriptiva («POST /productOrder»), **no** un contrato ni un esquema. **No verificado:** rutas exactas, parámetros y versiones.
+
+### 6.8 Product Catalog y TMF620
+
+**Configuración**
+- Jerarquía Catálogo → Categoría → `ProductOffering` → `ProductOfferingPrice`. **[E]**
+- Ciclo de vida de la oferta (`lifecycleStatus`): en estudio, en diseño, activa, lanzada, retirada. **[E]**
+- Vigencia (`validFor`) y versionado: una oferta no se edita, se versiona. **[E]**
+- Impuestos, descuentos y moneda por precio. **[E]**
+
+**Integración**
+- El catálogo es **proveedor**; consumen canal, CRM, CPQ, order management y billing (consulta de precio). **[D]**
+- Eventos de creación y cambio de oferta para invalidar cachés. **[E]**
+- Regla de oro: el precio se **consulta**, no se copia. **[D]**
+
+**En el repositorio:** `SOLUTIONS[catalog]` (confianza `A`, 6 APIs) y la etapa 1 del mapa de `academia.html` (§d6).
+
+### 6.9 CPQ y TMF679
+
+**Configuración**
+- Reglas de elegibilidad: cobertura, compatibilidad entre ofertas, segmento. **[D]**
+- Atributos configurantes y valores admitidos por especificación. **[E]**
+- Vigencia de la cotización y flujo de aprobación. **[D]**
+
+**Integración**
+- `TMF679` es síncrona y **previa** al pedido: responde elegible/no elegible por ítem. **[E]**
+- `TMF648` emite la cotización; al aceptarse se convierte en `TMF622`. **[E]**
+- Ambas se invocan desde el canal, con presupuesto de latencia bajo. **[D]**
+
+**En el repositorio:** TMF620/648/679 en `SOLUTIONS[catalog].apis`; TMF679 en `SCENARIOS[alta]` · paso 4 y `SCENARIOS[upgrade]` · paso 2. **TMF648 no aparece en ningún escenario [NV].**
+
+### 6.10 Product Ordering (TMF622) y CRM
+
+**Configuración**
+- Acción por ítem: `add`, `modify`, `delete`, `noChange`. **[E]**
+- Dependencias entre ítems (`productOrderItemRelationship`). **[E]**
+- Fechas: `orderDate`, `requestedStartDate`, `completionDate`. **[E]**
+- Estado del pedido y motivo de fallo. **[E]**
+
+**Integración**
+- El CRM o el canal crea el pedido; `COM` lo descompone en `TMF641`. **[E]**
+- Idempotencia por `externalId` (práctica, no cláusula del estándar). **[D]**
+- Devolver `201` con el `id` y no bloquear el canal: el estado llega por evento. **[D]**
+
+**En el repositorio:** `SCENARIOS[alta]` · paso 5 y `SCENARIOS[upgrade]` · paso 4 (`action=modify`).
+
+### 6.11 Inventario de servicio y recurso (TMF638/TMF639)
+
+**Configuración**
+- Estados del servicio: `feasibilityChecked`, `designed`, `reserved`, `inactive`, `active`, `terminated`. **[E]**
+- Separar CFS (visible al cliente) de RFS (interno de red). **[E]**
+- Relaciones de topología y capacidad. **[E]**
+- Reconciliación periódica contra la red. **[D]**
+
+**Integración**
+- Escribe el orquestador; leen CRM, assurance y billing. **[D]**
+- `supportingResource` conecta el servicio (638) con el recurso (639). **[E]**
+- El inventario se actualiza al **confirmar**, no al solicitar. **[R]** (nota del paso 9 del escenario de alta)
+
+**En el repositorio:** entidades `cfs`, `rfs`, `resource`, `device` y `rrole` en `SID`; `SOLUTIONS[inventory]` con confianza `B`.
+
+### 6.12 Charging y Mediation
+
+**Configuración — Charging**
+- Tarifas por servicio, *buckets* y unidades (dinero, volumen, tiempo). **[E]**
+- Cuotas, reserva y validez; política de redondeo. **[E]**
+- Convergencia prepago/postpago y charging 5G. **[E]**
+
+**Configuración — Mediation**
+- Un *parser* por formato (ASN.1, CSV, JSON). **[R]**
+- Deduplicación e idempotencia por identificador. **[R]**
+- Control de totales origen/destino y reproceso. **[R]**
+
+**Integración**
+- Red → OCS por Diameter Gy (`CCR-I/U/T`). **[E]**
+- OCS → billing por evento, con el uso **ya tarificado**. **[E]**
+- Mediación → billing/data lake por `SFTP` o `Kafka`. **[R]**
+
+**En el repositorio:** `SOLUTIONS[charging]` (`A`) y `SOLUTIONS[mediation]` (`B`); `SCENARIOS[charging]` en 9 pasos.
+
+### 6.13 Customer Bill Management (TMF678) y Billing
+
+**Configuración**
+- Ciclo, calendario de cierre, moneda e impuestos. **[E]**
+- Campos de la factura: `billDate`, `billNo`, `amountDue`, `paymentStatus`. **[E]**
+- *Dunning*, cobranza y notas de crédito. **[E]**
+
+**Integración**
+- Billing expone TMF678 al cliente y al CRM; el pago va por TMF676 y el método por TMF670. **[E]**
+- Contabilización a ERP por `SFTP` o `REST`. **[R]**
+- El importe de la factura debe cuadrar con el evento de uso; si no, hay fuga o doble cobro. **[D]**
+
+**En el repositorio:** `SOLUTIONS[billing]` (`A`, 4 APIs); `SCENARIOS[charging]` · paso 9.
+
+### 6.14 CRM
+
+**Configuración**
+- Modelo Party/Customer, cuentas y consentimiento. **[E]**
+- Catálogo de interacciones y motivos de contacto. **[D]**
+- Segmentación y reglas de atención. **[D]**
+
+**Integración**
+- Consume catálogo y crea pedidos; **no** escribe en red ni en inventario. **[D]**
+- APIs: TMF629, TMF632, TMF669, TMF683, TMF621. **[R]**
+- Publica eventos de cliente hacia CVM y analítica. **[D]**
+
+**En el repositorio:** `SOLUTIONS[crm]` (`A`, 6 APIs) y el nodo `n-crm` de `ARCH`.
+
+### 6.15 Matriz de integración consolidada
+
+| Consumidor | Proveedor | API | Modo | Clave de idempotencia **[D]** | Retorno |
+|---|---|---|---|---|---|
+| Canal | CRM | TMF629 / TMF632 | Síncrono | `Idempotency-Key` | `201` + `customerId` |
+| Canal | Catálogo | TMF620 / TMF679 | Síncrono | — | Oferta / elegible |
+| CRM | Order Management | TMF622 | Síncrono + eventos | `externalId` | `productOrderId` |
+| COM | SOM | TMF641 | `202` + evento | `serviceOrder.externalId` | `completed` / `failed` |
+| SOM | Activación | TMF640 | `202` + callback | `taskId` | `state` |
+| Activación | Inventario | TMF638 / TMF639 | Síncrono (`PATCH`) | `resourceId` | `200` |
+| Red | OCS | Diameter Gy | Síncrono | `Session-Id` + `CC-Request-Number` | `CCA` |
+| OCS | Billing | Kafka | Asíncrono | `eventId` | — |
+| Mediación | Billing | SFTP / Kafka | Lote | `recordId` | Control de totales |
+| Billing | ERP | SFTP / REST | Lote | `billNo` | Asiento contable |
+
+### 6.16 Checklist de configuración por dominio
+
+| Dominio | Qué parametrizar | Riesgo si falta |
+|---|---|---|
+| Catálogo | Jerarquía, versionado, precios, impuestos | Ofertas duplicadas y precios inconsistentes |
+| CPQ | Reglas de elegibilidad, vigencia de cotización | Cotizaciones inválidas o no convertibles |
+| Pedidos | Acciones, dependencias, SLA de provisión | Pedidos huérfanos y *jeopardy* sin dueño |
+| Inventario | Modelo CFS/RFS, estados, reconciliación | Inventario que miente y activaciones fallidas |
+| Charging | Tarifas, *buckets*, cuotas, redondeo | Fuga de ingresos o cobro excesivo |
+| Mediación | *Parsers*, deduplicación, totales | Doble cobro o pérdida de CDR |
+| Billing | Ciclo, prorrateo, impuestos, *dunning* | Disputas y cierre contable tardío |
+| CRM | Modelo de cliente, consentimiento | Duplicados e incumplimiento normativo |
+
+---
+## 7. Límites de lo que el repositorio permite afirmar
 
 | Afirmación | Estado | Evidencia |
 |---|---|---|
@@ -334,7 +586,7 @@ Pero `SCENARIOS[charging]` **no incluye un paso de mediación**: pasa de Diamete
 
 ---
 
-## 7. Autoevaluación
+## 8. Autoevaluación
 
 1. **¿Qué diferencia hay entre eTOM, SID, ODA y Open API?**
    Procesos, información, componentes e interfaces. Se responden mutuamente (§2.1).
@@ -374,7 +626,7 @@ Pero `SCENARIOS[charging]` **no incluye un paso de mediación**: pasa de Diamete
 
 ---
 
-## 8. Lecturas oficiales de TM Forum
+## 9. Lecturas oficiales de TM Forum
 
 > **Nota de verificación de enlaces.** El sitio de TM Forum respondió **HTTP 403** a las comprobaciones automatizadas desde este entorno (bloqueo de bots), por lo que **no fue posible verificar las rutas exactas**. No se incluyen URLs inventadas: se indica el nombre del recurso y el dominio donde buscarlo. Estas referencias pertenecen al estándar **[E]**, no al repositorio.
 
@@ -390,7 +642,7 @@ Pero `SCENARIOS[charging]` **no incluye un paso de mediación**: pasa de Diamete
 
 ---
 
-## 9. Índice de referencias internas
+## 10. Índice de referencias internas
 
 | Ruta | Contenido | Líneas / sección |
 |---|---|---|
