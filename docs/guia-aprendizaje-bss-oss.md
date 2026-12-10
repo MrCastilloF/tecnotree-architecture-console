@@ -32,6 +32,7 @@ HTML, CSS y JavaScript estático, sin backend, sin dependencias y sin build (`RE
 | **[E]** | Conocimiento general del estándar TM Forum, **no** contenido en el repositorio |
 | **[D]** | Derivación de quien escribe (por ejemplo, asignar un área eTOM a una solución); se explica el método |
 | **[NV]** | No verificado: el repositorio no lo dice y no hay fuente para afirmarlo |
+| **[SIM]** | Dato **simulado** con fines de entrenamiento; no corresponde a ningún sistema real ni a Tecnotree (§7) |
 
 ### 0.3 Ruta de lectura sugerida
 
@@ -43,7 +44,8 @@ HTML, CSS y JavaScript estático, sin backend, sin dependencias y sin build (`RE
 | Ver el mapeo componente → proceso → entidad → API | §4 Mapeo |
 | Seguir un alta, un cambio o un cobro paso a paso | §5 Flujos |
 | Diseñar la configuración y las interfaces | §6 Configuración e integración |
-| Poner a prueba lo aprendido | §8 Autoevaluación |
+| Practicar con parámetros de configuración inventados | §7 Taller simulado |
+| Poner a prueba lo aprendido | §9 Autoevaluación |
 
 ---
 
@@ -569,7 +571,342 @@ Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
 | CRM | Modelo de cliente, consentimiento | Duplicados e incumplimiento normativo |
 
 ---
-## 7. Límites de lo que el repositorio permite afirmar
+## 7. Taller de configuración simulada (solo entrenamiento)
+
+> **Aviso [SIM].** Todos los valores de este capítulo son **inventados con fines didácticos**. No son la configuración de Tecnotree, ni de ningún operador real, ni deben copiarse a un entorno productivo ni citarse en una propuesta. Las **estructuras** imitan la forma de los estándares para que el ejercicio sea transferible; los **valores** (precios, umbrales, IP, identificadores) son ficticios. Este capítulo queda fuera del sistema [R]/[E]/[D]/[NV] y se marca **[SIM]**.
+
+**Por qué simular.** Un arquitecto aprende configuración leyendo parámetros y prediciendo su efecto. Con datos de un cliente real no se puede experimentar; con un entorno simulado, sí: se cambia un umbral y se observa qué factura sale.
+
+**Cómo usarlo.** Lee el bloque, predice el efecto, resuelve el ejercicio de §7.11 y contrasta con §7.12. Si tu predicción falla, el parámetro que se te escapó es el que hay que estudiar.
+
+**Escenario de trabajo.** Operador ficticio **Andes Telecom**, país *Andesia*, moneda **AND$**, 1.000.000 de abonados prepago y 200.000 postpago. Dos ciclos de facturación (día 1 y día 15), mes comercial de 30 días, IVA del 19 %.
+
+### 7.1 Catálogo: oferta de fibra (TMF620)
+
+```json
+{
+  "id": "OFF-FIB-600",
+  "name": "Fibra 600 Mbps",
+  "lifecycleStatus": "Active",
+  "validFor": { "startDateTime": "2026-01-01T00:00:00-05:00" },
+  "category": [ { "id": "CAT-FIBRA", "name": "Fibra residencial" } ],
+  "productSpecification": { "id": "PSP-FIB-600" },
+  "productOfferingPrice": [
+    {
+      "id": "POP-FIB-600-M",
+      "name": "Cargo mensual 600 Mbps",
+      "priceType": "recurring",
+      "recurringChargePeriodType": "month",
+      "price": { "unit": "AND", "value": 129900.00 },
+      "tax": [ { "taxCategory": "IVA", "taxRate": 19.0 } ]
+    },
+    {
+      "id": "POP-FIB-INST",
+      "name": "Instalación",
+      "priceType": "oneTime",
+      "price": { "unit": "AND", "value": 45000.00 },
+      "tax": [ { "taxCategory": "IVA", "taxRate": 19.0 } ]
+    }
+  ]
+}
+```
+
+| Oferta | Precio mensual (sin IVA) | Con IVA |
+|---|---|---|
+| FIB-300 | 89.900,00 | 106.981,00 |
+| **FIB-600** | **129.900,00** | **154.581,00** |
+| FIB-1000 | 179.900,00 | 214.081,00 |
+
+**Qué observar.** El precio vive en la **oferta**, no en el pedido. Si el pedido copiara el importe, un cambio de tarifa dejaría pedidos antiguos con precio viejo.
+
+### 7.2 Elegibilidad (TMF679)
+
+```json
+{
+  "productOfferingQualificationItem": [
+    {
+      "id": "1",
+      "productOffering": { "id": "OFF-FIB-600" },
+      "place": [ { "id": "ADDR-99120" } ]
+    }
+  ]
+}
+```
+
+| Código de cobertura | Tecnología | ¿Elegible para 600 Mbps? |
+|---|---|---|
+| COB-FTTH | Fibra hasta el hogar | Sí |
+| COB-HFC | Cable coaxial | Sí, hasta 500 Mbps |
+| COB-ADSL | Cobre | No |
+| COB-NA | Sin cobertura | No |
+
+**Qué observar.** La elegibilidad no la decide el CRM: la decide la cobertura. El CRM solo transporta la pregunta.
+
+### 7.3 Pedido con dos ítems (TMF622)
+
+```json
+{
+  "externalId": "WEB-2026-004512",
+  "orderDate": "2026-12-09T14:02:00-05:00",
+  "productOrderItem": [
+    {
+      "id": "1",
+      "action": "add",
+      "productOffering": { "id": "OFF-FIB-600" },
+      "requestedStartDate": "2026-12-20T08:00:00-05:00"
+    },
+    {
+      "id": "2",
+      "action": "modify",
+      "product": { "id": "prod-88213" },
+      "productOffering": { "id": "OFF-MOV-20GB" }
+    }
+  ],
+  "relatedParty": [ { "id": "cust-88213", "role": "customer" } ]
+}
+```
+
+| Estado del pedido | ¿Se puede editar? | Qué hacer |
+|---|---|---|
+| `draft` | Sí, cualquier ítem | Editar en sitio |
+| `acknowledged` | Sí, fechas y atributos | Editar en sitio |
+| `inProgress` | No | Esperar o cancelar con compensación |
+| `completed` | No (solo lectura) | Crear un pedido nuevo |
+| `cancelled` | No | Crear un pedido nuevo |
+
+### 7.4 Activación y servicio (TMF640 → TMF638)
+
+```json
+{
+  "id": "act-55120",
+  "serviceActivationItem": [
+    {
+      "id": "1",
+      "service": { "id": "cfs-fiber-88213" },
+      "serviceActivationCharacteristic": [
+        { "name": "oltName", "value": "OLT-NORTE-01" },
+        { "name": "ontSerial", "value": "HWTC4A1B2C3D" },
+        { "name": "vlanId", "value": "3412" },
+        { "name": "speedProfile", "value": "600M" }
+      ]
+    }
+  ]
+}
+```
+
+```json
+{
+  "id": "cfs-fiber-88213",
+  "state": "active",
+  "serviceSpecification": { "id": "PSP-FIB-600" },
+  "serviceCharacteristic": [
+    { "name": "downstreamSpeed", "value": "600" },
+    { "name": "qosProfile", "value": "GOLD-600" }
+  ],
+  "supportingResource": [ { "id": "res-ont-4471", "role": "access" } ],
+  "relatedParty": [ { "id": "cust-88213", "role": "customer" } ]
+}
+```
+
+| Parámetro | Rango permitido | Efecto si se sale |
+|---|---|---|
+| `vlanId` | 3000–3999 | El OLT rechaza el servicio |
+| `speedProfile` | 300M / 600M / 1000M | Se activa una velocidad distinta a la vendida |
+| `ontSerial` | 12 caracteres | Falla el alta del equipo |
+
+### 7.5 Charging: plan tarifario (OCS)
+
+```yaml
+ratingPlan:
+  id: RP-PRE-5GB
+  currency: AND
+  validity: 30d
+  buckets:
+    - id: data
+      unit: MB
+      included: 5120
+      rollover: false
+      outOfBundle:
+        unit: MB
+        price: 0.015
+        granularity: 1
+  quota:
+    reservation: 50 MB
+    validitySeconds: 600
+    lowBalanceThreshold: 0.10
+  rounding: half-up-2
+  thresholds:
+    - at: 80%
+      action: sms_warning
+    - at: 100%
+      action: block_data
+```
+
+| Consumo | Cálculo | Importe |
+|---|---|---|
+| 3.000 MB | Dentro de bolsa | 0,00 |
+| 5.120 MB | Límite exacto | 0,00 |
+| 6.420 MB | 1.300 MB × 0,015 | 19,50 |
+
+Códigos de resultado que el OCS debe mapear (constantes del protocolo, **no** simuladas):
+
+| Código | Nombre | Efecto en la red |
+|---|---|---|
+| 2001 | `SUCCESS` | Concede la cuota solicitada |
+| 4010 | `END_USER_SERVICE_DENIED` | Bloquea el servicio (fraude, baja, suspensión) |
+| 4012 | `CREDIT_LIMIT_REACHED` | Sin saldo: aplica política de bloqueo |
+| 5001 | `RATING_FAILED` | Error de tarifa: no se debe cobrar a ciegas |
+
+**Qué observar.** `reservation` no es un descuento: es una **promesa** de cuota. Si la sesión muere sin `CCR-T`, el OCS debe liberar la reserva o el cliente pierde saldo.
+
+### 7.6 Mediación: colector, parser y deduplicación
+
+```yaml
+collector:
+  id: MED-CDR-01
+  protocol: sftp
+  host: 10.20.0.11
+  path: /in/cdr/{yyyy}{MM}{dd}
+  pattern: "CDR_.*\\.csv"
+parser:
+  format: csv
+  delimiter: ";"
+  header: true
+  encoding: utf-8
+dedup:
+  key: [msisdn, startTime, serviceId]
+  window: 24h
+  store: redis
+reconciliation:
+  controlTotals: [records, durationSeconds, amount]
+  tolerance: 0
+errors:
+  malformed: quarantine
+  duplicate: discard
+  output: /out/cdr/rejected
+```
+
+Lote recibido del 9 de diciembre (5 registros):
+
+| # | recordId | msisdn | startTime | serviceId | volumeMB | amount |
+|---|---|---|---|---|---|---|
+| 1 | CDR-0001 | 593900000001 | 2026-12-09T10:00:00Z | DATA | 12,4 | 0,186 |
+| 2 | CDR-0002 | 593900000002 | 2026-12-09T10:01:00Z | VOICE | — | 0,090 |
+| 3 | CDR-0003 | 593900000001 | 2026-12-09T10:00:00Z | DATA | 12,4 | 0,186 |
+| 4 | CDR-0004 | 593900000003 | 2026-12-09T10:05:00Z | SMS | — | 0,010 |
+| 5 | CDR-0005 | 593900000004 | 2026-12-09T10:06:00Z | DATA | *vacío* | 0,020 |
+
+**Qué observar.** El registro 3 no es un `recordId` repetido: es el **mismo negocio** con otro identificador. Por eso la clave de deduplicación no es `recordId`, sino la terna `(msisdn, startTime, serviceId)`.
+
+### 7.7 Facturación: ciclo, prorrateo e impuestos
+
+```yaml
+billingCycle:
+  id: C01
+  anchorDay: 1
+  timezone: America/Bogota
+  cutOff: "23:59"
+  invoiceDate: "+1d"
+  dueDate: "+10d"
+proration:
+  method: daysRemaining
+  includeActivationDay: true
+  monthDays: 30
+tax:
+  profile: IVA-19
+  inclusive: false
+  rounding: line
+dunning:
+  - { day: 3,  action: sms }
+  - { day: 7,  action: softSuspend }
+  - { day: 15, action: hardSuspend }
+```
+
+**Qué observar.** `includeActivationDay: true` con `monthDays: 30` produce 11 días facturables si el alta ocurre el día 20 (del 20 al 30, ambos incluidos). Cambiar una sola de esas dos claves altera todos los prorrateos del mes.
+
+### 7.8 API Gateway: ruta y políticas
+
+```yaml
+route:
+  id: rt-product-order
+  path: /tmf-api/productOrdering/v4/productOrder
+  upstream: http://com-svc.bss.svc.cluster.local:8080
+  methods: [GET, POST]
+auth:
+  type: oauth2
+  scopes: [productOrder:read, productOrder:write]
+limits:
+  rate: 200rps
+  burst: 400
+timeouts:
+  connect: 1s
+  read: 5s
+retries:
+  attempts: 2
+  on: [503, 504]
+  backoff: 200ms
+idempotency:
+  header: Idempotency-Key
+  ttl: 24h
+```
+
+**Qué observar.** Reintentar un `POST` sin `Idempotency-Key` puede crear dos pedidos. El gateway no “arregla” la idempotencia: solo la transporta.
+
+### 7.9 Eventos: tópicos y contratos
+
+| Tópico | Clave | Retención | Esquema |
+|---|---|---|---|
+| `tt.order.state.v1` | `productOrderId` | 30 d | Avro v1 |
+| `tt.service.state.v1` | `serviceId` | 30 d | Avro v1 |
+| `tt.usage.rated.v1` | `accountId` | 7 d | Avro v1 |
+| `tt.usage.rated.dlq.v1` | `recordId` | 30 d | Avro v1 |
+
+**Qué observar.** La clave define el orden por entidad: con `accountId`, todos los eventos de una cuenta llegan ordenados; con una clave aleatoria, no.
+
+### 7.10 CRM: segmentación y consentimiento
+
+| Segmento | Regla | Acción |
+|---|---|---|
+| SEG-01 | Consumo de datos > 15 GB/mes | Oferta de bolsa adicional |
+| SEG-02 | 2 impagos en 6 meses | Bloqueo de upgrade |
+| SEG-03 | Fibra con 3 tickets en 30 días | Revisión técnica proactiva |
+
+| Consentimiento | Valor | Efecto |
+|---|---|---|
+| `marketing_sms` | `true` | Puede recibir campañas |
+| `marketing_sms` | `false` | Excluido de campañas, aunque sea SEG-01 |
+
+### 7.11 Ejercicios
+
+1. **Prorrateo.** Un cliente activa FIB-600 el 20 de diciembre, ciclo C01. ¿Cuánto se factura en neto, en IVA y en total?
+2. **Charging.** Un prepago con `RP-PRE-5GB` consume 6.420 MB en el ciclo. ¿Cuánto paga de exceso y con qué redondeo?
+3. **Mediación.** En el lote de §7.6, ¿qué registro se descarta, cuál se pone en cuarentena y cuántos quedan válidos?
+4. **Pedido.** El pedido nº1 de un cliente está en `inProgress` y llega un segundo `TMF622` con `action=modify` para el mismo producto, sin `requestedStartDate`. ¿Qué devuelve el sistema y por qué?
+5. **Gateway.** Se reintenta un `POST` que no trae `Idempotency-Key`. ¿Qué riesgo hay y cómo se mitiga?
+
+### 7.12 Soluciones
+
+1. **47.630,00 neto · 9.049,70 IVA · 56.679,70 total.** Días facturables 11 de 30; 129.900 × 11/30 = 47.630,00; IVA 19 % = 9.049,70.
+2. **19,50 AND$.** Exceso 6.420 − 5.120 = 1.300 MB × 0,015 = 19,50. Redondeo *half-up* a 2 decimales por evento: si se redondeara por sesión, el total podría variar.
+3. Se **descarta** el 3 (misma terna que el 1, distinto `recordId`); se **pone en cuarentena** el 5 (campo obligatorio vacío); quedan **3 válidos** (1, 2 y 4).
+4. **409 + 422.** `409` porque el pedido está `inProgress` (no se edita en caliente); `422` por la fecha obligatoria ausente. Son `4xx`: no se reintentan y el canal debe mostrar el motivo, no reintentar en bucle.
+5. **Duplicar el pedido.** Se mitiga con `Idempotency-Key` (TTL 24 h) y validación de `externalId` en el order management.
+
+### 7.13 Checklist antes de tocar producción
+
+| # | Verificación | Criterio |
+|---|---|---|
+| 1 | Prorrateo | Cuadra al céntimo en 3 fechas de alta distintas |
+| 2 | Redondeo de charging | Mismo importe facturado y mostrado al cliente |
+| 3 | Deduplicación | 0 duplicados en un lote con repeticiones conocidas |
+| 4 | Control de totales | Registros y suma de importes origen = destino |
+| 5 | Idempotencia | Repetir el mismo `POST` no crea dos pedidos |
+| 6 | Reintentos | Solo en 5xx/429; nunca en 4xx |
+| 7 | Compensación | Un fallo a mitad de activación deja el inventario consistente |
+| 8 | Impuestos | El total de la factura cuadra con la suma de líneas |
+
+---
+## 8. Límites de lo que el repositorio permite afirmar
 
 | Afirmación | Estado | Evidencia |
 |---|---|---|
@@ -586,7 +923,7 @@ Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
 
 ---
 
-## 8. Autoevaluación
+## 9. Autoevaluación
 
 1. **¿Qué diferencia hay entre eTOM, SID, ODA y Open API?**
    Procesos, información, componentes e interfaces. Se responden mutuamente (§2.1).
@@ -626,7 +963,7 @@ Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
 
 ---
 
-## 9. Lecturas oficiales de TM Forum
+## 10. Lecturas oficiales de TM Forum
 
 > **Nota de verificación de enlaces.** El sitio de TM Forum respondió **HTTP 403** a las comprobaciones automatizadas desde este entorno (bloqueo de bots), por lo que **no fue posible verificar las rutas exactas**. No se incluyen URLs inventadas: se indica el nombre del recurso y el dominio donde buscarlo. Estas referencias pertenecen al estándar **[E]**, no al repositorio.
 
@@ -642,7 +979,7 @@ Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
 
 ---
 
-## 10. Índice de referencias internas
+## 11. Índice de referencias internas
 
 | Ruta | Contenido | Líneas / sección |
 |---|---|---|
@@ -664,4 +1001,4 @@ Estos detalles aplican a todas las APIs siguientes; por eso van una sola vez.
 
 ---
 
-*Documento de aprendizaje. Las afirmaciones marcadas **[R]** se verificaron sobre el commit `dab1cf9` (y siguen vigentes en `4e91e96`); las marcadas **[E]** pertenecen al estándar TM Forum y no al repositorio; las marcadas **[D]** son derivaciones de quien escribe; las marcadas **[NV]** no pudieron verificarse.*
+*Documento de aprendizaje. Las afirmaciones marcadas **[R]** se verificaron sobre el commit `dab1cf9` (y siguen vigentes en `4e91e96`); las marcadas **[E]** pertenecen al estándar TM Forum y no al repositorio; las marcadas **[D]** son derivaciones de quien escribe; las marcadas **[NV]** no pudieron verificarse; las marcadas **[SIM]** son datos inventados para entrenamiento y no describen ningún sistema real.*
