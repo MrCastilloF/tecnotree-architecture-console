@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TecnoTREE · Consola de Arquitectura BSS/OSS</title>
+<meta name="description" content="Mapa interactivo del ecosistema BSS/OSS de Tecnotree: soluciones, TM Forum Open APIs, modelo SID, arquitectura de referencia y escenarios de integración.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1016'/%3E%3Cpath d='M14 22h36M32 22v24M22 34h20' stroke='%2335d0ba' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#080d13; --bg2:#0b121b; --panel:#101a25; --panel2:#0c141e; --line:#1d2c3c;
+  --line2:#27394c; --txt:#dae6f3; --muted:#8ea6bf; --dim:#6b8299;
+  --acc:#35d0ba; --acc2:#5aa9ff; --acc3:#a78bfa; --warn:#f2b544; --bad:#ef6b6b; --ok:#4ade80;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  --sans:"Segoe UI",Inter,system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --r:12px; --sh:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--txt); font:15px/1.6 var(--sans);
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(53,208,186,.10), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(90,169,255,.09), transparent 55%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto,auto,44px 44px,44px 44px;
+  background-attachment:fixed;
+}
+a{color:var(--acc2);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+::selection{background:rgba(53,208,186,.3)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#233749;border-radius:8px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- shell ---------- */
+.topbar{
+  position:sticky;top:0;z-index:60;height:58px;display:flex;align-items:center;gap:16px;
+  padding:0 18px;background:rgba(8,13,19,.86);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .mark{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(145deg,rgba(53,208,186,.22),rgba(90,169,255,.14));
+  border:1px solid rgba(53,208,186,.4);
+}
+.brand .mark svg{width:17px;height:17px}
+.brand b{font-size:14.5px;letter-spacing:.2px;white-space:nowrap}
+.brand span{display:block;font:10.5px/1.2 var(--mono);color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+.spacer{flex:1}
+.iconbtn{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:9px;
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  font-size:12.5px;transition:.15s;
+}
+.iconbtn:hover{color:var(--txt);border-color:var(--line2);background:#13202c}
+.iconbtn:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.iconbtn kbd{font:10px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 4px;color:var(--dim)}
+.searchbtn{min-width:210px;justify-content:flex-start;color:var(--dim)}
+@media(max-width:860px){.searchbtn{min-width:0}.searchbtn span{display:none}}
+
+.layout{display:grid;grid-template-columns:262px minmax(0,1fr);align-items:start}
+.side{
+  position:sticky;top:58px;height:calc(100vh - 58px);overflow:auto;padding:18px 12px 40px;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(12,20,30,.7),rgba(8,13,19,.2));
+}
+.side h4{font:10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:16px 10px 8px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--muted);
+  font-size:13.5px;border:1px solid transparent;text-decoration:none;line-height:1.3;
+}
+.nav a:hover{background:rgba(255,255,255,.035);color:var(--txt);text-decoration:none}
+.nav a.on{background:rgba(53,208,186,.10);border-color:rgba(53,208,186,.28);color:#eafffb}
+.nav a .n{font:10.5px var(--mono);color:var(--dim);width:18px;flex:none}
+.nav a.on .n{color:var(--acc)}
+.side .legend{margin-top:22px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.side .legend p{margin:0 0 8px;font:10.5px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.side .legend .row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin:5px 0}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.side .meta{margin-top:14px;font:10.5px/1.7 var(--mono);color:#5d7288;padding:0 8px}
+
+main{padding:26px 30px 90px;max-width:1240px;min-width:0}
+@media(max-width:1000px){
+  .layout{grid-template-columns:1fr}
+  .side{position:fixed;inset:58px auto 0 0;width:262px;z-index:55;transform:translateX(-104%);transition:.22s;height:calc(100vh - 58px)}
+  .side.open{transform:none;box-shadow:var(--sh)}
+  main{padding:20px 16px 80px}
+  .menubtn{display:inline-flex!important}
+}
+.menubtn{display:none}
+.scrim{position:fixed;inset:58px 0 0;background:rgba(0,0,0,.5);z-index:54;display:none}
+.scrim.on{display:block}
+
+/* ---------- typography ---------- */
+h1,h2,h3,h4{line-height:1.25;margin:0}
+h1{font-size:30px;letter-spacing:-.6px;font-weight:650}
+h2{font-size:21px;letter-spacing:-.2px;font-weight:600;margin:0 0 4px}
+h3{font-size:15px;font-weight:600}
+p{margin:0 0 12px}
+.lead{color:var(--muted);font-size:15.5px;max-width:78ch}
+.eyebrow{font:11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--acc);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--acc);opacity:.7}
+.sub{color:var(--muted);font-size:13.5px}
+.mono{font-family:var(--mono)}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+section.view{animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pagehead{padding:6px 0 22px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.pagehead h1{margin-bottom:8px}
+.pagehead .meta{display:flex;gap:16px;flex-wrap:wrap;font:11.5px var(--mono);color:var(--dim);margin-top:14px}
+
+/* ---------- cards & grids ---------- */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1080px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{
+  background:linear-gradient(180deg,rgba(19,30,42,.9),rgba(13,21,30,.92));
+  border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;position:relative;
+  transition:.16s;
+}
+.card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.card h3{margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card p{font-size:13px;color:var(--muted);margin-bottom:8px}
+.card .foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kpi{padding:14px 16px}
+.kpi .v{font-size:25px;font-weight:650;letter-spacing:-.8px;color:#eaf6ff;line-height:1.15}
+.kpi .k{font-size:11.5px;color:var(--muted);margin-top:3px}
+.kpi .src{font:10px var(--mono);color:#5f7c95;margin-top:7px}
+
+/* ---------- pills, badges ---------- */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;
+  font:11px var(--mono);letter-spacing:.03em;border:1px solid var(--line2);color:var(--muted);
+  background:rgba(255,255,255,.02);white-space:nowrap;
+}
+.pill.acc{color:#9ff3e7;border-color:rgba(53,208,186,.4);background:rgba(53,208,186,.1)}
+.pill.blue{color:#bcd9ff;border-color:rgba(90,169,255,.35);background:rgba(90,169,255,.1)}
+.pill.pur{color:#d6c8ff;border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.1)}
+.conf{display:inline-flex;align-items:center;gap:5px;font:10.5px var(--mono);letter-spacing:.06em;padding:1px 7px;border-radius:5px;text-transform:uppercase}
+.conf i{width:6px;height:6px;border-radius:50%;display:block}
+.conf.A{color:#8ff0e2;background:rgba(53,208,186,.12);border:1px solid rgba(53,208,186,.30)}
+.conf.A i{background:var(--acc)}
+.conf.M{color:#ffd694;background:rgba(242,181,68,.10);border:1px solid rgba(242,181,68,.30)}
+.conf.M i{background:var(--warn)}
+.conf.B{color:#ffb3b3;background:rgba(239,107,107,.10);border:1px solid rgba(239,107,107,.30)}
+.conf.B i{background:var(--bad)}
+body.hide-M .conf.M,body.hide-M .claim.M{display:none}
+body.hide-B .conf.B,body.hide-B .claim.B{display:none}
+body.only-A .conf.M,body.only-A .conf.B{opacity:.25}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{
+  text-align:left;font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+  padding:9px 12px;border-bottom:1px solid var(--line);background:#0e1822;position:sticky;top:0;z-index:2;white-space:nowrap;
+}
+td{padding:9px 12px;border-bottom:1px solid rgba(29,44,60,.6);vertical-align:top;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(255,255,255,.022)}
+td b,td strong{color:var(--txt);font-weight:600}
+td code{font:11.5px var(--mono);color:#a8e6dc;background:rgba(53,208,186,.07);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.num{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+
+/* ---------- misc blocks ---------- */
+.note{
+  display:flex;gap:11px;padding:12px 14px;border-radius:10px;font-size:12.8px;
+  border:1px solid rgba(242,181,68,.26);background:rgba(242,181,68,.055);color:#e9d3ab;
+}
+.note.info{border-color:rgba(90,169,255,.26);background:rgba(90,169,255,.055);color:#c3d8f5}
+.note.warn{border-color:rgba(239,107,107,.26);background:rgba(239,107,107,.055);color:#f3c4c4}
+.note b{color:#fff}
+.note .ico{flex:none;font-family:var(--mono);font-size:12px;opacity:.9}
+.sec{margin:34px 0 0}
+.sec:first-of-type{margin-top:0}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.sechead h2{margin:0}
+.sechead .hint{font:11px var(--mono);color:var(--dim)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chip{
+  padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);font-size:12px;cursor:pointer;transition:.14s;display:inline-flex;gap:6px;align-items:center;
+}
+.chip:hover{color:var(--txt);border-color:var(--line2)}
+.chip.on{background:rgba(53,208,186,.13);border-color:rgba(53,208,186,.45);color:#c9fff7}
+.chip .c{font:10px var(--mono);opacity:.7}
+input[type=text],input[type=search],textarea{
+  background:#0a121a;border:1px solid var(--line);border-radius:8px;color:var(--txt);
+  padding:7px 11px;font:12.5px var(--sans);outline:none;width:100%;
+}
+input:focus,textarea:focus{border-color:rgba(53,208,186,.5);box-shadow:0 0 0 3px rgba(53,208,186,.08)}
+textarea{resize:vertical;min-height:80px;font-family:var(--mono);font-size:11.5px;line-height:1.6}
+
+/* ---------- diagram ---------- */
+.diagram{background:linear-gradient(180deg,#0a121a,#080e15);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.diagram svg{display:block;width:100%;height:auto}
+.diagram .hintboard{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line);font:11px var(--mono);color:var(--dim)}
+.node{cursor:pointer}
+.node rect{transition:.15s}
+.node:hover rect{filter:brightness(1.25)}
+.node.on rect{stroke-width:2.4}
+/* ---------- drawer ---------- */
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:80;background:var(--panel);
+  border-left:1px solid var(--line2);box-shadow:-20px 0 60px rgba(0,0,0,.5);transform:translateX(102%);
+  transition:transform .24s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;
+}
+.drawer.on{transform:none}
+.drawer .dhead{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.drawer .dhead h3{font-size:17px}
+.drawer .dbody{padding:18px 20px 40px;overflow:auto;flex:1}
+.drawer .dclose{margin-left:auto;flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.drawer .dclose:hover{color:#fff;background:rgba(255,255,255,.06)}
+.drawer .kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:12.5px;margin:14px 0}
+.drawer .kv dt{font:10.5px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+.drawer .kv dd{margin:0;color:var(--muted)}
+.drawer h4.t{font:10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:20px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.drawer ul{margin:0 0 10px;padding-left:16px;font-size:12.8px;color:var(--muted)}
+.drawer li{margin:3px 0}
+.drawer code{font:11px var(--mono);color:#a8e6dc}
+
+/* ---------- search overlay ---------- */
+.overlay{position:fixed;inset:0;z-index:90;background:rgba(4,8,12,.72);backdrop-filter:blur(4px);display:none;padding:10vh 16px 0}
+.overlay.on{display:block}
+.omodal{max-width:660px;margin:0 auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.omodal input{border:0;border-radius:0;padding:16px 18px;font-size:15px;background:#0b131c;border-bottom:1px solid var(--line)}
+.omodal input:focus{box-shadow:none}
+.results{max-height:56vh;overflow:auto}
+.result{display:flex;gap:12px;padding:11px 16px;border-bottom:1px solid rgba(29,44,60,.5);cursor:pointer;align-items:center}
+.result:hover,.result.sel{background:rgba(53,208,186,.08)}
+.result .tag{font:9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(90,169,255,.12);color:#a9cdfb;flex:none;min-width:74px;text-align:center}
+.result .txt{min-width:0}
+.result .txt b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.result .txt span{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ofoot{padding:9px 16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--dim);background:#0a121a}
+
+/* ---------- sequence ---------- */
+.seq{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.seq .stage{position:relative;margin:6px 0 14px}
+.seq .actors{display:grid;gap:6px;margin-bottom:8px}
+.seq .actors .a{font:10.5px var(--mono);text-align:center;padding:6px 4px;border:1px solid var(--line2);border-radius:6px;background:#0d1926;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seq .step{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:7px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.seq .step:hover{background:rgba(255,255,255,.03)}
+.seq .step.on{background:rgba(53,208,186,.09);border-color:rgba(53,208,186,.3)}
+.seq .step .idx{font:10.5px var(--mono);color:var(--dim);text-align:center;padding-top:2px}
+.seq .step.on .idx{color:var(--acc)}
+.seq .step .body{min-width:0}
+.seq .step .flow{font-size:12.8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.seq .step .flow .from{color:#cfe0f0}
+.seq .step .flow .arrow{color:var(--acc);font-family:var(--mono)}
+.seq .step .flow .to{color:#cfe0f0}
+.seq .step .api{font:10.5px var(--mono);color:#a8e6dc;background:rgba(53,208,186,.08);padding:1px 6px;border-radius:4px}
+.seq .step .stnote{font-size:11.5px;color:var(--dim);margin-top:2px}
+.seq .ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seqpre{background:#080e15;border:1px solid var(--line);border-radius:8px;padding:11px 13px;font:11.3px/1.65 var(--mono);color:#a9c6dd;overflow:auto;max-height:280px;white-space:pre;margin:0}
+.seqpre .k{color:#8fd9ff}
+.seqpre .s{color:#b6e3a2}
+
+/* ---------- matrix ---------- */
+.matrix{display:grid;gap:3px;font-size:11px}
+.matrix .h{font:10px var(--mono);color:var(--dim);padding:5px 6px;text-transform:uppercase;letter-spacing:.06em}
+.matrix .cell{padding:5px 6px;border-radius:5px;text-align:center;font:10px var(--mono)}
+.matrix .lbl{color:var(--muted);font-size:11.5px;padding:5px 8px 5px 0;white-space:nowrap}
+.m0{background:rgba(255,255,255,.03);color:#3d5165}
+.m1{background:rgba(53,208,186,.10);color:#7fdccd}
+.m2{background:rgba(53,208,186,.24);color:#b7f4e9}
+.m3{background:rgba(53,208,186,.45);color:#04120f;font-weight:700}
+
+/* ---------- checklist ---------- */
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;cursor:pointer;background:var(--panel2);font-size:12.8px;color:var(--muted)}
+.check:hover{border-color:var(--line2)}
+.check input{margin:2px 0 0;accent-color:var(--acc);width:15px;height:15px;flex:none}
+.check.done{opacity:.5;text-decoration:line-through}
+.check b{color:var(--txt);display:block;text-decoration:none}
+.check.done b{color:#9fb4c8}
+
+/* ---------- roadmap ---------- */
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.road{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.road{grid-template-columns:1fr}}
+.phase{border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--panel2);position:relative;overflow:hidden}
+.phase::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--acc))}
+.phase .ph{font:10px var(--mono);letter-spacing:.1em;color:var(--c,var(--acc));text-transform:uppercase}
+.phase h4{font-size:13.5px;margin:5px 0 6px}
+.phase ul{padding-left:14px;margin:0;font-size:11.8px;color:var(--muted)}
+.phase li{margin:3px 0}
+
+/* ---------- misc ---------- */
+.hr{height:1px;background:var(--line);margin:26px 0}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.split{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+@media(max-width:980px){.split{grid-template-columns:1fr}}
+.hero{
+  border:1px solid var(--line);border-radius:16px;padding:26px 26px 22px;margin-bottom:26px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(53,208,186,.09),rgba(90,169,255,.05) 45%,transparent 70%),var(--panel2);
+}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(500px 260px at 80% 0%,#000,transparent);pointer-events:none}
+.hero h1{font-size:33px;letter-spacing:-1px;max-width:22ch}
+.hero p{color:var(--muted);max-width:70ch;margin:10px 0 0;font-size:14px}
+.hero .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px;position:relative;z-index:1}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 34px;border-left:1px solid var(--line);margin-left:11px;font-size:12.8px;color:var(--muted)}
+.steps li:last-child{border-left-color:transparent;padding-bottom:0}
+.steps li::before{content:counter(s);position:absolute;left:-11px;top:0;width:21px;height:21px;border-radius:50%;background:#0d1926;border:1px solid var(--line2);color:var(--acc);font:10.5px var(--mono);display:grid;place-items:center}
+.steps li b{color:var(--txt);display:block;margin-bottom:2px}
+.kbd{font:10.5px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--muted)}
+footer.foot{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;font:11px var(--mono);color:#5d7288;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.noscript{padding:20px;border:1px solid var(--bad);border-radius:10px;margin:20px;color:#f3c4c4}
+
+@media print{
+  body{background:#fff;color:#111;background-image:none}
+  .topbar,.side,.scrim,.drawer,.overlay,.toolbar,.chip{display:none!important}
+  .layout{display:block}
+  main{max-width:none;padding:0}
+  .card,.tablewrap,.diagram,.hero,.seq,.phase{border-color:#ccc;background:#fff;box-shadow:none}
+  .hero h1,.kpi .v,td b,h1,h2,h3{color:#000}
+  .card p,td,.lead,.sub,.kpi .k{color:#333}
+  .conf{background:#eee!important;color:#000!important}
+  .conf i{display:none}
+  a{color:#000;text-decoration:none}
+  th{background:#eee;color:#000}
+  section.view{page-break-before:always}
+  section.view:first-of-type{page-break-before:auto}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="iconbtn menubtn" id="menuBtn" aria-label="Menú">☰</button>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M12 7v11M7 12h10" stroke="#35d0ba" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <div><b>TecnoTREE</b><span>Architecture Console</span></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="iconbtn searchbtn" id="searchBtn" aria-label="Buscar">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar API, solución, entidad…</span><kbd>/</kbd>
+  </button>
+  <button class="iconbtn" id="printBtn" title="Imprimir / PDF">⎙ <span>PDF</span></button>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+  <aside class="side" id="side">
+    <h4>Navegación</h4>
+    <nav class="nav" id="nav"></nav>
+    <div class="legend">
+      <p>Nivel de confianza</p>
+      <div class="row"><i class="dot" style="background:var(--acc)"></i> Alta · fuente oficial</div>
+      <div class="row"><i class="dot" style="background:var(--warn)"></i> Media · secundaria</div>
+      <div class="row"><i class="dot" style="background:var(--bad)"></i> Baja · patrón de industria</div>
+    </div>
+    <div class="meta">
+      v1.0 · 2026-12-09<br>
+      Fuente: tecnotree.com, TM Forum<br>
+      Documento de arquitectura
+    </div>
+  </aside>
+  <main id="view"></main>
+</div>
+
+<div id="drawer" class="drawer" aria-hidden="true"></div>
+<div id="overlay" class="overlay" aria-hidden="true">
+  <div class="omodal" role="dialog" aria-modal="true" aria-label="Buscar">
+    <input id="q" type="search" placeholder="TMF640, inventario, SID Customer, Diameter…" autocomplete="off">
+    <div id="results" class="results"></div>
+    <div class="ofoot"><span class="mono">↑↓ navegar · ↵ abrir · esc cerrar</span></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   MODELO DE CONOCIMIENTO — todo el contenido vive aquí.
+   Editar este objeto es la forma de mantener la aplicación.
+   ============================================================ */
+const META = {
+  version: "1.0",
+  fecha: "2026-12-09",
+  titulo: "Ecosistema TecnoTREE",
+  subtitulo: "Consola de arquitectura BSS/OSS, TM Forum y escenarios de integración",
+};
+const CONF = {
+  A: {t:"Alta", d:"Verificado en fuente oficial (Tecnotree, TM Forum) o documento normativo.", c:"var(--acc)"},
+  M: {t:"Media", d:"Fuente secundaria, prensa, analista o dato del proveedor no contrastado.", c:"var(--warn)"},
+  B: {t:"Baja", d:"Patrón de industria o inferencia de arquitectura; verificar por proyecto.", c:"var(--bad)"},
+};
+const SECTIONS = [
+  {id:"resumen",   n:"00", t:"Resumen ejecutivo"},
+  {id:"corporate", n:"01", t:"Perfil corporativo"},
+  {id:"solutions", n:"02", t:"Mapa de soluciones"},
+  {id:"tmforum",   n:"03", t:"Alineación TM Forum"},
+  {id:"arch",      n:"04", t:"Arquitectura y conectividad"},
+  {id:"scenarios", n:"05", t:"Escenarios de API"},
+  {id:"impl",      n:"06", t:"Implementación"},
+  {id:"sources",   n:"07", t:"Fuentes y confianza"},
+  {id:"glossary",  n:"08", t:"Glosario técnico"},
+];
+
+/* ---------- 02 · SOLUCIONES ---------- */
+const SOLUTIONS = [
+  {
+    id:"charging", name:"Charging en línea (OCS)", layer:"BSS", tag:"Monetización en tiempo real",
+    conf:"A", product:"Revenue Monetisation · Digital Online Charging System",
+    role:"Autoriza y tarifica el consumo en el instante en que ocurre. Es el componente que decide si un abonado puede consumir (voz, datos, SMS, contenido) y descuenta de su balance antes de entregar el servicio.",
+    blocks:["Rating en tiempo real (online/offline)","Gestión de balances y buckets (dinero, unidades, tiempo)","Control de cuotas y reservas (quota reservation)","Políticas de tarifa: escalonada, por evento, por sesión, bonos","Recarga, transferencia y ajustes","Charging 5G (Nchf) y convergencia prepago/postpago"],
+    flows:["CCR-I: el nodo de red solicita autorización y cuota","CCA: el OCS concede cuota y valida vigencia","CCR-U: reporta consumo parcial y renueva cuota","CCR-T: cierra la sesión y liquida el consumo final","Evento de uso → mediación → billing para el ciclo de facturación"],
+    ifaces:["Diameter Gy/Ro","HTTP/2 + Nchf (SBA 5G)","REST/JSON","Kafka / JMS","CDR por fichero (ASN.1, CSV)"],
+    apis:["TMF654","TMF635","TMF677"],
+    team:"Plataforma + Red (Core/IT)",
+    notes:"El riesgo dominante es latencia y disponibilidad: el OCS está en la ruta crítica de datos. Un OCS caído no factura, pero un OCS lento degrada la sesión del cliente. Presupuestar <10 ms p99 en la interfaz Gy y despliegue georredundante.",
+  },
+  {
+    id:"billing", name:"Billing convergente", layer:"BSS", tag:"Order-to-cash",
+    conf:"A", product:"Revenue Monetisation · Wholesale Billing",
+    role:"Convierte consumo, suscripciones y cargos únicos en facturas correctas, con impuestos, prorrateo, descuentos y cobro. Es el sistema de registro económico del operador.",
+    blocks:["Ciclo de facturación y calendario de cierre","Rating postpago y reprecio de eventos","Motor de impuestos y retenciones por país","Facturación convergente (móvil, fijo, B2B, mayorista)","Dunning, cobranza y notas de crédito","Conciliación con pasarelas y ERP"],
+    flows:["Cierre de periodo → extracción de eventos no facturados","Rating y agregación por cuenta","Aplicación de cargos recurrentes, prorrateos y descuentos","Cálculo de impuestos → generación de factura → entrega","Cobro, conciliación y contabilización en ERP"],
+    ifaces:["REST/JSON","SOAP","SFTP (ficheros de intercambio)","JMS / Kafka","JDBC/ETL"],
+    apis:["TMF678","TMF666","TMF676","TMF670"],
+    team:"BSS / Finanzas",
+    notes:"La migración de saldos y el primer ciclo paralelo son los puntos donde más proyectos se desvían. Exigir conciliación al céntimo por cuenta antes del cut-over.",
+  },
+  {
+    id:"crm", name:"CRM y Customer 360", layer:"BSS", tag:"Relación con el cliente",
+    conf:"A", product:"Moments · Moments CVM · CRM",
+    role:"Es la vista única del cliente: identidad, contratos, productos, interacciones, casos y consentimiento. Soporta atención (call center, tienda, app) y acciones de retención.",
+    blocks:["Party / Customer / cuentas y jerarquías B2B","Interacciones omnicanal y casos","360° de suscripciones y consumos","CVM: segmentación, next-best-offer, churn","Self-care y app del cliente","Consentimiento y preferencias"],
+    flows:["Identificación y autenticación del cliente","Consulta 360° (productos, saldo, tickets, facturas)","Alta o modificación de pedido hacia catálogo/order management","Registro de la interacción y cierre del caso","Acción de retención o upsell vía CVM"],
+    ifaces:["REST TMF Open API","SOAP legado","Kafka / JMS (eventos de cliente)","OAuth2 / OIDC"],
+    apis:["TMF629","TMF632","TMF669","TMF683","TMF621","TMF666"],
+    team:"BSS / Front",
+    notes:"El CRM no debe ser dueño del inventario ni de la activación: orquesta pedidos y consume estado. Si se permite que escriba directamente en red, se pierde la trazabilidad del fulfillment.",
+  },
+  {
+    id:"catalog", name:"Catálogo y CPQ (CDOM)", layer:"BSS", tag:"Oferta y configuración",
+    conf:"A", product:"CDOM · Digital Catalogue Management",
+    role:"Define qué se puede vender, cómo se compone y a qué precio. Es el corazón del BSS: si el catálogo no modela bien la oferta, el order management y el billing fallan en cascada.",
+    blocks:["Catálogo de productos, ofertas y especificaciones","Precios, cargos, descuentos e impuestos","Reglas de elegibilidad y compatibilidad","Configuración de atributos y características","Ciclo de vida y versionado de la oferta","Quote / CPQ para B2B"],
+    flows:["Definición de ProductOffering y ProductSpecification","Publicación con vigencia y versionado","Consulta de elegibilidad por cliente y cobertura","Cotización (quote) y aceptación","Conversión en product order"],
+    ifaces:["REST TMF620/648/679","Kafka (eventos de publicación)","UI de back-office"],
+    apis:["TMF620","TMF633","TMF634","TMF648","TMF679","TMF651"],
+    team:"BSS / Producto",
+    notes:"Regla práctica: un CFS por servicio vendible, un RFS por tecnología que lo realiza. Si el catálogo mezcla ambos, la activación se vuelve un caso especial por cada oferta.",
+  },
+  {
+    id:"order", name:"Order Management (COM/SOM)", layer:"BSS", tag:"Descomposición de pedidos",
+    conf:"A", product:"CDOM · Digital Order Management",
+    role:"Recibe el pedido comercial, lo valida, lo descompone en órdenes de servicio y recurso, y sigue su estado hasta el cierre. Es el pegamento entre la venta y la red.",
+    blocks:["Captura y validación de product order","Descomposición en service order y resource order","Gestión de estados y dependencias","Manejo de excepciones, reintentos y compensaciones","Notificaciones y eventos de progreso","Jeopardy management y SLA de provisión"],
+    flows:["POST product order (TMF622)","Validación de catálogo, elegibilidad y crédito","Generación de service orders (TMF641)","Generación de resource orders (TMF652) cuando aplica","Seguimiento, cierre y evento de completado"],
+    ifaces:["REST TMF622/641/652","Kafka / JMS","BPMN (motor de workflow)"],
+    apis:["TMF622","TMF641","TMF652","TMF645","TMF655"],
+    team:"BSS + OSS",
+    notes:"Aquí se decide quién manda: si Tecnotree hace el order management, el OSS debe exponer TMF641/TMF652 o adaptadores. Si el OSS ya tiene su orquestador, Tecnotree debe poder delegar.",
+  },
+  {
+    id:"orchestration", name:"Orquestación de servicios", layer:"OSS", tag:"Service / Resource orchestration",
+    conf:"B", product:"Módulo de orquestación (partner o custom)",
+    role:"Coordina la ejecución real: traduce una orden de servicio en un plan de tareas sobre red y plataformas, con dependencias, timeouts y rollback. Puede ser propio de Tecnotree o de un OSS tercero.",
+    blocks:["Motor de workflow y catálogo de planes","Descomposición CFS → RFS → recurso","Adaptadores southbound","Gestión de fallos y compensación (saga)","Monitorización de la ejecución","Plantillas por tecnología"],
+    flows:["Recepción de service order","Selección y parametrización del plan","Ejecución secuencial/paralela de tareas","Verificación y test de activación","Confirmación a inventario y a order management"],
+    ifaces:["REST TMF640/702","Kafka / JMS","NETCONF / YANG","SSH/CLI, SNMP","SOAP (OSS legado)"],
+    apis:["TMF641","TMF640","TMF702","TMF652"],
+    team:"OSS",
+    notes:"La orquestación es donde la frontera BSS/OSS se rompe con más frecuencia. Documentar por escrito la matriz RACI de cada tarea antes de la primera integración.",
+  },
+  {
+    id:"activation", name:"Activación y provisioning", layer:"OSS", tag:"Configuración de red",
+    conf:"B", product:"Provisioning System (en el stack de despliegue)",
+    role:"Ejecuta los comandos concretos sobre la red: alta de SIM, perfil de datos, QoS, IP, VLAN, puerto, servicio de fibra. Debe ser idempotente y reversible.",
+    blocks:["Adaptadores por tecnología y vendor","Plantillas de configuración versionadas","Verificación post-activación","Rollback y reintentos","Enmascarado de secretos","Auditoría de cambios"],
+    flows:["Recibe tarea de activación con parámetros","Selecciona plantilla y adaptador","Ejecuta contra el elemento de red","Verifica estado real (no solo respuesta OK)","Publica resultado y actualiza inventario"],
+    ifaces:["Diameter (HSS/UDM/PCF)","SOAP/XML (OSS legado)","NETCONF/YANG, RESTCONF","SNMP","SSH/CLI","REST"],
+    apis:["TMF640","TMF702","TMF639"],
+    team:"OSS / Red",
+    notes:"Nunca dar por buena la respuesta 200 de un elemento de red: verificar por lectura de estado. El fallo silencioso en activación es la causa número uno de tickets posteriores.",
+  },
+  {
+    id:"inventory", name:"Inventario y topología", layer:"OSS", tag:"Verdad del servicio y del recurso",
+    conf:"B", product:"Digital Resource Management · Stock Distribution",
+    role:"Mantiene la verdad de qué servicios y recursos existen, cómo se relacionan y quién los usa. Sin inventario confiable no hay activación determinista ni assurance posible.",
+    blocks:["Inventario de producto (instancia vendida)","Inventario de servicio (CFS/RFS)","Inventario de recurso físico y lógico","Topología y relaciones de dependencia","Asignación de números, SIM, IP, VLAN","Reconciliación con la red"],
+    flows:["Alta de recurso con especificación y características","Reserva y asignación a un servicio","Actualización de estado por evento de red","Consulta de impacto antes de un cambio","Reconciliación periódica (descubrimiento vs. registrado)"],
+    ifaces:["REST TMF637/638/639","Kafka (eventos de cambio)","SNMP / NETCONF (descubrimiento)","Importación masiva (CSV)"],
+    apis:["TMF637","TMF638","TMF639","TMF633","TMF634","TMF768"],
+    team:"OSS",
+    notes:"Decidir explícitamente el sistema de registro: producto en BSS, servicio y recurso en OSS. La duplicidad de inventario es el defecto estructural más caro de corregir después.",
+  },
+  {
+    id:"mediation", name:"Mediación y CDR", layer:"Integración", tag:"Normalización de eventos",
+    conf:"B", product:"Mediation (incluido en despliegues BSS)",
+    role:"Recoge, valida, normaliza y enruta los registros de uso y eventos de red hacia charging, billing y analítica. Es el filtro de calidad de datos de ingresos.",
+    blocks:["Colectores (ficheros, streaming, colas)","Parsers ASN.1 / CSV / JSON","Deduplicación e idempotencia","Enriquecimiento y normalización","Enrutado a rating, fraude y almacenamiento","Reproceso y conciliación de totales"],
+    flows:["Recepción del CDR o evento","Validación de formato y completitud","Deduplicación por identificador","Enriquecimiento (plan, zona, socio)","Entrega a rating/charging y a data lake"],
+    ifaces:["SFTP / FTPS","Kafka","JMS","Diameter","ASN.1 (TAP/RAP, 3GPP)"],
+    apis:["TMF635","TMF677"],
+    team:"Integración",
+    notes:"El control de totales (record count y sumas de importe) entre origen y destino es obligatorio; sin él, la fuga de ingresos es invisible.",
+  },
+  {
+    id:"wallet", name:"Wallet y pagos", layer:"BSS", tag:"Dinero del cliente",
+    conf:"M", product:"Digital Wallet (DiWa) · Payments",
+    role:"Gestiona saldo monetario, recargas, transferencias y pago de servicios. En mercados emergentes suele ser la puerta de entrada a servicios financieros.",
+    blocks:["Cuenta wallet y subcuentas","Recarga y cash-out","Transferencia P2P y pago de servicios","Integración con pasarelas y mobile money","Límites, KYC y antifraude","Liquidación con comercios"],
+    flows:["Apertura de wallet y KYC","Recarga desde efectivo, banco o tarjeta","Pago o transferencia con validación de límites","Registro contable y liquidación","Conciliación diaria con el proveedor de pago"],
+    ifaces:["REST/JSON","SOAP","ISO 8583 (redes de pago)","Webhooks","SFTP (liquidación)"],
+    apis:["TMF670","TMF676","TMF654"],
+    team:"Fintech",
+    notes:"Requiere cumplimiento regulatorio local (KYC/AML) que no viene incluido en el producto: es un proyecto aparte con el socio financiero.",
+  },
+  {
+    id:"vas", name:"VAS, mensajería y contenido", layer:"BSS", tag:"Servicios de valor agregado",
+    conf:"M", product:"Digital VAS · Messaging",
+    role:"Plataforma de servicios de valor agregado: contenido digital, suscripciones de terceros, mensajería A2P/P2A y campañas. Históricamente fuerte en mercados emergentes.",
+    blocks:["Suscripciones VAS y billing on behalf (DCB)","Pasarela SMS/MMS (SMPP)","Gestión de contenidos y partners","Campañas y segmentación","Opt-in/opt-out y cumplimiento"],
+    flows:["Alta de suscripción VAS","Cobro recurrente vía billing o balance","Entrega de contenido o mensaje","Baja y gestión de reclamaciones"],
+    ifaces:["SMPP","REST","SOAP","Shortcode / USSD"],
+    apis:["TMF681","TMF629"],
+    team:"BSS / Digital",
+    notes:"El billing on behalf exige control de consentimiento y trazabilidad por regulación de suscripciones; verificar requisitos del regulador local.",
+  },
+  {
+    id:"analytics", name:"Analítica, CVM e IA (Sensa)", layer:"BSS", tag:"Decisioning",
+    conf:"M", product:"Moments CVM · AI Sensa",
+    role:"Convierte datos de cliente, red y facturación en decisiones: segmentación, propensión, churn, next-best-offer y detección de anomalías de ingresos.",
+    blocks:["Data lake / warehouse de cliente","Modelos de propensión y churn","Motor de decisión y next-best-action","Cuadros de mando y cohortes","Detección de fraude y fuga de ingresos"],
+    flows:["Ingesta de eventos y CDR","Modelado y scoring","Publicación de segmentos y ofertas","Activación de campaña en canal","Medición de resultado"],
+    ifaces:["Kafka","REST","SQL/JDBC","SFTP"],
+    apis:["TMF680","TMF681"],
+    team:"Datos / Marketing",
+    notes:"Sin gobierno de datos (cliente único, catálogo de métricas) los modelos no son accionables. La IA es la capa final, no el punto de partida.",
+  },
+  {
+    id:"partner", name:"Wholesale, partners y B2B2X", layer:"BSS", tag:"Ecosistema",
+    conf:"M", product:"Wholesale Billing · Moments (marketplace)",
+    role:"Gestiona la relación con socios: interconexión, roaming, MVNO/MVNE, APIs expuestas y marketplace. Es la pieza que monetiza más allá del abonado propio.",
+    blocks:["Acuerdos y tarifas mayoristas","Liquidación y settlement entre operadores","Gestión de partners y SLAs","Exposición de APIs (CAMARA / TMF931)","Marketplace y catálogo B2B2X"],
+    flows:["Alta de partner y acuerdo","Consumo y registro de eventos mayoristas","Cálculo de liquidación periódica","Facturación o compensación entre partes","Publicación de oferta en marketplace"],
+    ifaces:["REST TMF931/921","SFTP (TAP/RAP)","SOAP","Kafka"],
+    apis:["TMF931","TMF921","TMF651","TMF668"],
+    team:"Wholesale / Partners",
+    notes:"El settlement mayorista es un dominio contable distinto del billing retail; no forzar el mismo motor sin evaluar ciclos y monedas.",
+  },
+  {
+    id:"vertical", name:"Packs verticales: MVNO, FTTX, MSO, Enterprise", layer:"BSS", tag:"Aceleradores",
+    conf:"A", product:"MVNO · FTTX · MSO AMC · Enterprise",
+    role:"Configuraciones preempaquetadas del stack para un modelo de negocio concreto. Reducen el time-to-market porque traen catálogo, procesos y reportes del vertical.",
+    blocks:["Plantillas de catálogo del vertical","Procesos de alta y provisión preconfigurados","Reportes regulatorios y operativos","Integraciones de referencia (fibra, cable, MVNE)"],
+    flows:["Parametrización del vertical","Carga de catálogo base","Conexión a red del vertical (OLT, HFC, core MVNO)","Operación y reporte"],
+    ifaces:["REST TMF","SOAP","NETCONF (OLT)","SNMP (HFC)"],
+    apis:["TMF620","TMF622","TMF640","TMF638"],
+    team:"BSS / Vertical",
+    notes:"Un pack vertical acelera el 60% inicial, pero el 40% restante (red local, regulador, idioma, moneda) sigue siendo proyecto.",
+  },
+];
+
+/* ---------- 01 · CORPORATIVO ---------- */
+const CORPORATE = {
+  ficha: [
+    {k:"Razón social", v:"Tecnotree Corporation (antes Tecnotree Oyj)", c:"A", s:"Sitio corporativo / investor relations"},
+    {k:"Sede", v:"Espoo, Finlandia", c:"A", s:"Contacto oficial"},
+    {k:"Fundación", v:"1978 · más de 45 años de actividad", c:"A", s:"Nota de prensa e IR deck"},
+    {k:"Cotización", v:"Nasdaq Helsinki (TEM1V.HE)", c:"A", s:"Investor relations"},
+    {k:"Ingresos FY2025", v:"≈ EUR 77,4 M (+8% a tipo constante; +1% reportado)", c:"A", s:"Presentación FY2025, feb-2026"},
+    {k:"Plantilla", v:"758 personas a 31-12-2024 (883 en 2023)", c:"A", s:"Informe financiero FY2024"},
+    {k:"Alcance", v:"Más de 100 operadores en más de 70 países", c:"A", s:"Declaración del proveedor"},
+    {k:"Certificación TM Forum", v:"Diamond · 59 Open APIs certificadas, incluidas 9 de implementación real", c:"A", s:"TM Forum / notas de prensa"},
+    {k:"Reconocimiento", v:"Major Player en IDC MarketScape CX Platforms for Telecom 2025", c:"A", s:"Nota de prensa Tecnotree"},
+  ],
+  kpis: [
+    {v:"100+", k:"operadores", s:"declarado"},
+    {v:"70+", k:"países", s:"declarado"},
+    {v:"59", k:"Open APIs TMF certificadas", s:"TM Forum"},
+    {v:"1978", k:"año de fundación", s:"oficial"},
+    {v:"€77,4M", k:"ingresos FY2025", s:"IR deck"},
+    {v:"758", k:"empleados 2024", s:"informe FY24"},
+  ],
+  clients: [
+    {r:"África", n:"MTN", d:"Grupo presente en Middle East & Africa; relación histórica de BSS/VAS. Alcance por opCo no confirmado.", c:"M"},
+    {r:"LATAM", n:"América Móvil", d:"Citado en brochure corporativo como cliente del grupo; el despliegue concreto por país no está confirmado.", c:"M"},
+    {r:"LATAM", n:"Movistar Ecuador", d:"Canales digitales de atención sobre plataforma Tecnotree (caso publicado por el proveedor).", c:"A"},
+    {r:"África", n:"Mauritius Telecom", d:"CIO cita la app self-care my.t construida sobre Tecnotree.", c:"A"},
+    {r:"Norteamérica", n:"Telus", d:"Artículo sobre plataforma VAS de nueva generación; verificar alcance y vigencia.", c:"M"},
+    {r:"Medio Oriente", n:"stc Kuwait (FTTX)", d:"Caso publicado de FTTX con foco en fallos de provisión y eficiencia operativa.", c:"A"},
+    {r:"Medio Oriente", n:"Operador tier-1 (sin nombre)", d:"Contrato ARR de 3 años por USD 12 M anunciado en nov-2026 sobre el stack digital con IA.", c:"A"},
+    {r:"Norteamérica", n:"Operador tier-1 EE. UU.", d:"Ganancia multimillonaria en el segmento de valor (prepago/value), anunciada 2026.", c:"M"},
+    {r:"Asia", n:"Operador en Irán (sin nombre)", d:"Stack completo declarado: 18 productos, iniciativa de creación rápida de servicios.", c:"M"},
+  ],
+  products: [
+    {n:"Revenue Monetisation", d:"Charging y billing convergente, AI-first. Núcleo histórico de la compañía.", c:"A"},
+    {n:"CDOM", d:"Catálogo, CPQ y order management unificados. Corazón del stack BSS.", c:"A"},
+    {n:"Moments", d:"Plataforma de monetización B2B2X y marketplace; exposición de APIs (CAMARA).", c:"M"},
+    {n:"Moments CVM", d:"Customer value management con IA: segmentación, next-best-offer, churn.", c:"A"},
+    {n:"Wholesale Billing", d:"Facturación mayorista e interconexión en tiempo real.", c:"A"},
+    {n:"Digital Wallet (DiWa)", d:"Wallet, recargas, transferencias y pagos; base fintech.", c:"M"},
+    {n:"MVNO / MVNE", d:"Stack cloud-native para operadores móviles virtuales.", c:"A"},
+    {n:"FTTX", d:"Suscripción, billing y operaciones para fibra (caso stc Kuwait).", c:"A"},
+    {n:"MSO AMC", d:"Suscriptores, servicios y billing para cable y broadband.", c:"A"},
+    {n:"Enterprise", d:"Monetización B2B y gestión de cuentas corporativas.", c:"M"},
+    {n:"AI Sensa", d:"Capa de IA de dominio para inteligencia de cliente (lanzada 2023).", c:"M"},
+    {n:"Digital VAS / Messaging", d:"Servicios de valor agregado, contenido y mensajería A2P/P2A.", c:"M"},
+  ],
+  sites: [
+    {c:"Espoo", p:"Finlandia", r:"Sede corporativa", k:"A"},
+    {c:"Tampere", p:"Finlandia", r:"I+D", k:"M"},
+    {c:"Bengaluru", p:"India", r:"Centro de desarrollo principal", k:"A"},
+    {c:"Córdoba", p:"Argentina", r:"Entrega / soporte LATAM", k:"M"},
+    {c:"São Paulo", p:"Brasil", r:"Comercial LATAM (entidad local)", k:"A"},
+    {c:"Ciudad de México", p:"México", r:"Comercial LATAM", k:"M"},
+    {c:"Quito", p:"Ecuador", r:"Entrega / cliente Movistar", k:"M"},
+    {c:"Lima", p:"Perú", r:"Entrega / soporte", k:"M"},
+    {c:"París", p:"Francia", r:"Comercial Europa", k:"M"},
+    {c:"Dubái", p:"EAU", r:"Comercial MEA", k:"M"},
+    {c:"Johannesburgo", p:"Sudáfrica", r:"Comercial África", k:"B"},
+    {c:"Kuala Lumpur", p:"Malasia", r:"Comercial APAC", k:"M"},
+  ],
+  cases: [
+    {f:"Nov 2026", t:"Contrato ARR de 3 años, USD 12 M con tier-1 de Medio Oriente", d:"Ampliación sobre el stack digital con IA. Fuente: comunicado de bolsa (inside information).", c:"A"},
+    {f:"2026", t:"Ganancia con operador tier-1 de EE. UU. (segmento de valor)", d:"Digital transformation del segmento prepago/value. Valor no público en la fuente consultada.", c:"M"},
+    {f:"2025", t:"IDC MarketScape CX Platforms for Telecom 2025 · Major Player", d:"Posicionamiento de cartera CX (catálogo, CVM, lealtad, autoservicio, billing/charging).", c:"A"},
+    {f:"2023", t:"CSP emergente de África: BSS digital + fintech + VAS", d:"CRM, catálogo, order management, inventario, partners, billing convergente, OCS 5G, mediación y provisioning.", c:"A"},
+    {f:"2023", t:"Primer acuerdo AI Sensa con tier-1 de LATAM", d:"Customer 360 / MDM como caso de uso inicial.", c:"M"},
+  ],
+  competitors: [
+    {t:"Suites BSS end-to-end", n:"Amdocs, Netcracker (NEC), Ericsson, Huawei, Oracle, CSG, Optiva, Comviva, AsiaInfo, WhaleCloud, Hansen", d:"Competencia directa en transformación BSS. Amdocs y Netcracker dominan tier-1; Tecnotree compite por precio/agilidad en tier-2 y emergentes.", c:"M"},
+    {t:"Charging / billing puro", n:"Oracle Communications, Ericsson Charging, Optiva, Openet (Matrixx), MATRIXX", d:"Solapamiento en OCS/CCS. Tecnotree suele entrar con el stack completo y no solo con charging.", c:"M"},
+    {t:"CRM / CX", n:"Salesforce, ServiceNow, Microsoft Dynamics, Adobe", d:"Compite por la capa de experiencia; Tecnotree aporta el modelo de datos telco y el order-to-cash.", c:"B"},
+    {t:"OSS / orquestación / inventario", n:"Netcracker, Nokia (Altiplano), Ciena Blue Planet, Amdocs OSS, Itential, Intraway", d:"Partners o competidores según el reparto BSS/OSS del proyecto.", c:"B"},
+    {t:"Integradores", n:"Accenture, Capgemini, TCS, Infosys, Wipro, Deloitte", d:"No compiten por licencia pero controlan la relación y el margen del programa.", c:"B"},
+  ],
+};
+
+/* ---------- 03 · OPEN APIs ---------- */
+const APIS = [
+  {id:"TMF620", n:"Product Catalog Management", d:"Comercial", l:"BSS", sol:["catalog"], use:"Publicar y consultar ofertas, especificaciones y precios. Base de cualquier catálogo BSS.", ops:"GET/POST /productCatalog, /productOffering", c:"A"},
+  {id:"TMF622", n:"Product Ordering Management", d:"Comercial", l:"BSS", use:"Crear y seguir pedidos comerciales. Punto de entrada del order-to-cash.", ops:"POST /productOrder, GET /productOrder/{id}", c:"A"},
+  {id:"TMF629", n:"Customer Management", d:"Cliente", l:"BSS", use:"Consultar y mantener clientes y sus datos de contacto y segmento.", ops:"GET/POST /customer", c:"A"},
+  {id:"TMF632", n:"Party Management", d:"Cliente", l:"BSS", use:"Personas y organizaciones independientes del rol que jueguen. Base del modelo SID.", ops:"GET/POST /party", c:"A"},
+  {id:"TMF633", n:"Service Catalog Management", d:"Servicio", l:"OSS", use:"Catálogo de servicios (CFS/RFS) que el pedido puede solicitar.", ops:"GET/POST /serviceSpecification", c:"A"},
+  {id:"TMF634", n:"Resource Catalog Management", d:"Recurso", l:"OSS", use:"Catálogo de recursos y especificaciones (tipos de equipo, interfaces).", ops:"GET/POST /resourceSpecification", c:"A"},
+  {id:"TMF635", n:"Usage Management", d:"Común", l:"Integración", use:"Registrar y consultar eventos de uso; puente entre mediación, charging y billing.", ops:"GET/POST /usage", c:"A"},
+  {id:"TMF637", n:"Product Inventory Management", d:"Comercial", l:"BSS", use:"Instancias de producto vendidas a un cliente. Estado y características contratadas.", ops:"GET/POST /product", c:"A"},
+  {id:"TMF638", n:"Service Inventory Management", d:"Servicio", l:"OSS", use:"Inventario de servicios CFS/RFS y su estado operativo. Columna del fulfillment.", ops:"GET/POST /service", c:"A"},
+  {id:"TMF639", n:"Resource Inventory Management", d:"Recurso", l:"OSS", use:"Inventario de recursos físicos y lógicos: equipos, puertos, VLAN, IP, SIM.", ops:"GET/POST /resource", c:"A"},
+  {id:"TMF640", n:"Service Activation & Configuration", d:"Servicio", l:"OSS", use:"Ejecutar la activación o reconfiguración de un servicio en la red.", ops:"POST /serviceActivation, GET /serviceActivation/{id}", c:"A"},
+  {id:"TMF641", n:"Service Ordering Management", d:"Servicio", l:"OSS", use:"Ordenar servicios derivados de un pedido comercial; motor de la descomposición.", ops:"POST /serviceOrder", c:"A"},
+  {id:"TMF642", n:"Alarm Management", d:"Recurso", l:"OSS", use:"Recibir y gestionar alarmas de red; insumo de assurance y de tickets.", ops:"GET /alarm", c:"A"},
+  {id:"TMF645", n:"Service Qualification", d:"Servicio", l:"OSS", use:"Verificar si un servicio es posible en una dirección o cobertura (fibra, 5G).", ops:"POST /serviceQualification", c:"A"},
+  {id:"TMF648", n:"Quote Management", d:"Comercial", l:"BSS", use:"Cotización B2B con precios y configuración antes de convertir a pedido.", ops:"POST /quote", c:"A"},
+  {id:"TMF651", n:"Agreement Management", d:"Comercial", l:"BSS", use:"Acuerdos y contratos, incluidos los mayoristas y de partner.", ops:"GET/POST /agreement", c:"A"},
+  {id:"TMF652", n:"Resource Ordering Management", d:"Recurso", l:"OSS", use:"Ordenar recursos (SIM, número, puerto, capacidad) y seguir su provisión.", ops:"POST /resourceOrder", c:"A"},
+  {id:"TMF653", n:"Service Test Management", d:"Servicio", l:"OSS", use:"Solicitar pruebas de servicio (velocidad, conectividad) tras la activación.", ops:"POST /serviceTest", c:"A"},
+  {id:"TMF654", n:"Prepay Balance Management", d:"Comercial", l:"BSS", use:"Consultar y ajustar saldos prepago; recarga y transferencia.", ops:"GET/POST /prepayBalance", c:"A"},
+  {id:"TMF655", n:"Change Management", d:"Común", l:"Integración", use:"Gestionar cambios planificados con impacto en servicio e inventario.", ops:"POST /changeRequest", c:"A"},
+  {id:"TMF656", n:"Service Problem Management", d:"Servicio", l:"OSS", use:"Problemas de servicio y su impacto en clientes; enlaza assurance con CRM.", ops:"GET/POST /serviceProblem", c:"A"},
+  {id:"TMF657", n:"Service Quality Management", d:"Servicio", l:"OSS", use:"Métricas de calidad y SLA de servicios entregados.", ops:"GET /serviceQuality", c:"A"},
+  {id:"TMF664", n:"Resource Function Activation", d:"Recurso", l:"OSS", use:"Activar funciones de recurso (VNF/CNF) en entornos virtualizados.", ops:"POST /resourceFunctionActivation", c:"M"},
+  {id:"TMF666", n:"Account Management", d:"Cliente", l:"BSS", use:"Cuentas de cliente y de facturación, saldos y ciclo de vida.", ops:"GET/POST /account", c:"A"},
+  {id:"TMF669", n:"Party Role Management", d:"Cliente", l:"BSS", use:"Roles de una party: cliente, proveedor, partner. Evita duplicar la entidad.", ops:"GET/POST /partyRole", c:"A"},
+  {id:"TMF670", n:"Payment Methods", d:"Comercial", l:"BSS", use:"Métodos de pago tokenizados asociados a la cuenta.", ops:"GET/POST /paymentMethod", c:"A"},
+  {id:"TMF671", n:"Promotion Management", d:"Comercial", l:"BSS", use:"Promociones y descuentos aplicables a la oferta.", ops:"GET/POST /promotion", c:"A"},
+  {id:"TMF676", n:"Payment Management", d:"Comercial", l:"BSS", use:"Ejecutar y consultar pagos contra una factura o cuenta.", ops:"POST /payment", c:"A"},
+  {id:"TMF677", n:"Usage Consumption Management", d:"Comercial", l:"BSS", use:"Consumo agregado del cliente para autoservicio y control de gasto.", ops:"GET /queryUsageConsumption", c:"A"},
+  {id:"TMF678", n:"Customer Bill Management", d:"Comercial", l:"BSS", use:"Facturas del cliente, importes, impuestos y estado de pago.", ops:"GET /customerBill", c:"A"},
+  {id:"TMF679", n:"Product Offering Qualification", d:"Comercial", l:"BSS", use:"Elegibilidad de una oferta para un cliente y una dirección.", ops:"POST /productOfferingQualification", c:"A"},
+  {id:"TMF680", n:"Recommendation", d:"Comercial", l:"BSS", use:"Recomendaciones de oferta (next-best-offer) desde CVM/IA.", ops:"POST /recommendation", c:"A"},
+  {id:"TMF681", n:"Communication", d:"Común", l:"Integración", use:"Enviar comunicaciones (SMS, email, notificación push) al cliente.", ops:"POST /communicationMessage", c:"A"},
+  {id:"TMF683", n:"Party Interaction Management", d:"Cliente", l:"BSS", use:"Registrar interacciones omnicanal del cliente (llamada, chat, tienda).", ops:"POST /partyInteraction", c:"M"},
+  {id:"TMF688", n:"Event Management", d:"Común", l:"Integración", use:"Publicar y suscribir eventos de negocio entre dominios.", ops:"POST /event", c:"A"},
+  {id:"TMF702", n:"Resource Activation Management", d:"Recurso", l:"OSS", use:"Activar configuración a nivel de recurso cuando 640 no alcanza. Confirmar número y versión.", ops:"POST /resourceActivation", c:"M"},
+  {id:"TMF720", n:"Digital Identity", d:"Cliente", l:"BSS", use:"Identidad digital y autenticación federada para canales.", ops:"POST /digitalIdentity", c:"M"},
+  {id:"TMF768", n:"Resource Role Management", d:"Recurso", l:"OSS", use:"Rol de un recurso (por ejemplo, dispositivo de un cliente) y su relación con party roles.", ops:"GET/POST /resourceRole", c:"M"},
+  {id:"TMF921", n:"Intent Management", d:"Común", l:"OSS", use:"Declarar intención de negocio y dejar que la orquestación la resuelva (ODA/Autonomous Networks).", ops:"POST /intent", c:"M"},
+  {id:"TMF931", n:"Open Gateway Onboarding", d:"Común", l:"Integración", use:"Alta de un partner/desarrollador para consumir APIs de red expuestas (CAMARA).", ops:"POST /onboard", c:"A"},
+];
+
+/* ---------- 03 · SID ---------- */
+const SID = {
+  entities: [
+    {id:"party", n:"Party", abe:"Engagement", x:20, y:40, c:"A", d:"Persona u organización. Existe con independencia del rol que juegue en el negocio.", rel:"Customer, Supplier, Partner son roles."},
+    {id:"partyrole", n:"PartyRole", abe:"Engagement", x:20, y:150, c:"A", d:"Rol que una party ejerce: Customer, Supplier, Partner, Employee. El SID separa la entidad del rol.", rel:"Vincula Party con Customer y con ResourceRole."},
+    {id:"customer", n:"Customer", abe:"Engagement", x:250, y:40, c:"A", d:"PartyRole que contrata productos. Es la entidad que usan CRM y billing para segmentar y cobrar.", rel:"Posee CustomerAccount y Product."},
+    {id:"cacct", n:"CustomerAccount", abe:"Engagement", x:250, y:150, c:"A", d:"Agrupación lógica de productos y cargos de un cliente (por ejemplo, cuenta hogar o corporativa).", rel:"Se descompone en BillingAccount."},
+    {id:"bacct", n:"BillingAccount", abe:"Engagement", x:480, y:150, c:"A", d:"Cuenta sobre la que se emiten facturas y se aplican pagos. Puede agrupar varias cuentas de cliente.", rel:"Genera CustomerBill."},
+    {id:"bill", n:"CustomerBill", abe:"Engagement", x:710, y:150, c:"A", d:"Documento de facturación con importes, impuestos y estado. Entidad de TMF678.", rel:"Agrega cargos de productos y uso."},
+    {id:"po", n:"ProductOffering", abe:"Product", x:250, y:260, c:"A", d:"Lo que se vende: oferta con precio, elegibilidad y especificación. Vive en el catálogo (TMF620).", rel:"Se instancia como Product."},
+    {id:"product", n:"Product", abe:"Product", x:480, y:40, c:"A", d:"Instancia de una oferta adquirida por un cliente. Es el ancla del inventario de producto (TMF637).", rel:"Se realiza mediante Service (CFS)."},
+    {id:"cfs", n:"Service (CFS)", abe:"Service", x:480, y:260, c:"A", d:"Servicio visible al cliente: voz, datos, fibra 600 Mbps. Es lo que se factura y se soporta.", rel:"Se apoya en uno o varios RFS."},
+    {id:"rfs", n:"Service (RFS)", abe:"Service", x:710, y:260, c:"A", d:"Servicio requerido por la red para entregar el CFS. No se vende: se aprovisiona.", rel:"Consume Resource."},
+    {id:"resource", n:"Resource", abe:"Resource", x:710, y:380, c:"A", d:"Recurso físico o lógico que soporta un RFS: puerto, VLAN, IP, número, capacidad.", rel:"Puede ser Device."},
+    {id:"device", n:"Device", abe:"Resource", x:940, y:380, c:"A", d:"Equipo concreto (ONT, router, terminal, SIM) identificado por serial/IMEI. Es un PhysicalResource especializado.", rel:"Asociado al cliente vía ResourceRole o Service."},
+    {id:"rrole", n:"ResourceRole", abe:"Resource", x:940, y:260, c:"A", d:"Rol que un recurso juega para una party (dispositivo del cliente, equipo administrado).", rel:"Une PartyRole con Resource."},
+    {id:"usage", n:"Usage", abe:"Usage", x:480, y:480, c:"A", d:"Registro de consumo de un servicio: unidades, duración, importe. Alimenta billing y analítica.", rel:"Referencia Service y se tarifa en un cargo."},
+    {id:"spec", n:"Specification", abe:"Catálogos", x:20, y:260, c:"A", d:"Plantilla que define atributos y comportamiento. Hay ProductSpecification, ServiceSpecification y ResourceSpecification.", rel:"El inventario instancia la especificación."},
+    {id:"order", n:"ProductOrder", abe:"Engagement", x:20, y:380, c:"A", d:"Solicitud de compra o cambio. Desencadena ServiceOrder y ResourceOrder.", rel:"Origen del flujo de fulfillment."},
+  ],
+  rels: [
+    {f:"party", t:"partyrole", l:"juega rol", c:"A"},
+    {f:"partyrole", t:"customer", l:"es un", c:"A"},
+    {f:"customer", t:"cacct", l:"posee", c:"A"},
+    {f:"cacct", t:"bacct", l:"se factura en", c:"A"},
+    {f:"bacct", t:"bill", l:"emite", c:"A"},
+    {f:"po", t:"product", l:"instancia", c:"A"},
+    {f:"customer", t:"product", l:"suscribe", c:"A"},
+    {f:"product", t:"cfs", l:"se realiza con", c:"A"},
+    {f:"cfs", t:"rfs", l:"se apoya en", c:"A"},
+    {f:"rfs", t:"resource", l:"usa", c:"A"},
+    {f:"resource", t:"device", l:"tipo de", c:"A"},
+    {f:"partyrole", t:"rrole", l:"es titular de", c:"A"},
+    {f:"rrole", t:"resource", l:"rola sobre", c:"A"},
+    {f:"usage", t:"cfs", l:"mide", c:"A"},
+    {f:"usage", t:"bill", l:"se cobra en", c:"A"},
+    {f:"spec", t:"product", l:"define", c:"A"},
+    {f:"order", t:"product", l:"origina", c:"A"},
+  ],
+};
+
+/* ---------- 04 · ARQUITECTURA ---------- */
+const ARCH = {
+  view:[1130,716],
+  bands:[
+    {id:"ch",  l:"CANALES",       y:16,  h:84,  c:"#5aa9ff"},
+    {id:"int", l:"INTEGRACIÓN",   y:112, h:80,  c:"#a78bfa"},
+    {id:"bss", l:"BSS",           y:204, h:180, c:"#35d0ba"},
+    {id:"orch",l:"ORQUESTACIÓN",  y:396, h:86,  c:"#f2b544"},
+    {id:"inv", l:"INVENTARIO",    y:494, h:86,  c:"#f2b544"},
+    {id:"net", l:"RED\nPLATAFORMAS", y:592, h:96, c:"#ef6b6b"},
+  ],
+  nodes:[
+    {id:"n-portal", b:"ch", x:108, y:44, w:234, h:44, l:"Portal y app cliente", s:"self-care · e-commerce", sol:"crm", d:"Canal digital del abonado: alta, cambio de plan, consulta de consumo, pago y soporte. Consume APIs TMF a través del gateway.", proto:"HTTPS · OAuth2/OIDC · REST", apis:["TMF629","TMF637","TMF677","TMF678","TMF622"]},
+    {id:"n-care", b:"ch", x:362, y:44, w:234, h:44, l:"Call center y back-office", s:"CRM UI · tiendas", sol:"crm", d:"Agentes y tiendas. Requieren vista 360, catálogo y capacidad de lanzar pedidos con trazabilidad.", proto:"HTTPS · SSO", apis:["TMF629","TMF683","TMF622"]},
+    {id:"n-partner", b:"ch", x:616, y:44, w:234, h:44, l:"Portal de partners", s:"dealer · MVNO · mayorista", sol:"partner", d:"Alta de distribuidores, comisiones y pedidos mayoristas. Suele requerir multi-tenant y límites por partner.", proto:"HTTPS · mTLS", apis:["TMF651","TMF931","TMF622"]},
+    {id:"n-ext", b:"ch", x:870, y:44, w:234, h:44, l:"APIs expuestas B2B2X", s:"marketplace · CAMARA", sol:"partner", d:"Exposición de capacidades a terceros: calidad bajo demanda, verificación de número, geolocalización.", proto:"REST · OAuth2 · webhooks", apis:["TMF931","TMF921"]},
+
+    {id:"n-gw", b:"int", x:108, y:140, w:234, h:44, l:"API Gateway TMF", s:"seguridad · cuotas · versionado", sol:"order", d:"Punto único de entrada. Aplica OAuth2, rate limiting, versionado de API y trazabilidad por correlation-id.", proto:"HTTPS · JWT · OpenAPI 3", apis:["TMF*"]},
+    {id:"n-bus", b:"int", x:362, y:140, w:234, h:44, l:"Bus de eventos", s:"Kafka / JMS", sol:"mediation", d:"Backbone asíncrono para eventos de pedido, activación, uso y factura. Desacopla BSS de OSS y de red.", proto:"Kafka · JMS · Avro/JSON Schema", apis:["TMF688"]},
+    {id:"n-medi", b:"int", x:616, y:140, w:234, h:44, l:"Mediación y CDR", s:"normalización · deduplicación", sol:"mediation", d:"Recibe CDR y eventos de red, valida, deduplica y enruta a charging, billing y data lake. Control de totales obligatorio.", proto:"SFTP · Kafka · ASN.1 · Diameter", apis:["TMF635"]},
+    {id:"n-iam", b:"int", x:870, y:140, w:234, h:44, l:"IAM y gobierno de API", s:"OAuth2 · catálogo de APIs", sol:"order", d:"Identidad de usuarios y de sistemas (client credentials), scopes por API y auditoría de accesos.", proto:"OAuth2 · OIDC · mTLS", apis:["TMF720"]},
+
+    {id:"n-crm", b:"bss", x:108, y:238, w:234, h:56, l:"CRM y Customer 360", s:"Moments / CRM", sol:"crm", d:"Cliente único, interacciones, casos y consentimiento. No debe escribir directamente en red.", proto:"REST · Kafka", apis:["TMF629","TMF632","TMF669","TMF683","TMF621"]},
+    {id:"n-cat", b:"bss", x:362, y:238, w:234, h:56, l:"Catálogo y CPQ", s:"CDOM", sol:"catalog", d:"Ofertas, precios, elegibilidad y configuración. Define CFS y RFS que el fulfillment necesitará.", proto:"REST · eventos de publicación", apis:["TMF620","TMF633","TMF634","TMF679","TMF648"]},
+    {id:"n-com", b:"bss", x:616, y:238, w:234, h:56, l:"Order Management", s:"COM · descomposición", sol:"order", d:"Recibe el pedido comercial y lo descompone en órdenes de servicio y recurso. Dueño del estado del pedido.", proto:"REST · BPMN", apis:["TMF622","TMF641","TMF652"]},
+    {id:"n-pinv", b:"bss", x:870, y:238, w:234, h:56, l:"Inventario de producto", s:"TMF637", sol:"inventory", d:"Qué producto tiene contratado cada cliente y en qué estado. Fuente para CRM, billing y soporte.", proto:"REST · eventos", apis:["TMF637"]},
+
+    {id:"n-chg", b:"bss", x:108, y:308, w:234, h:56, l:"Charging (OCS)", s:"Revenue Monetisation", sol:"charging", d:"Autorización y descuento en tiempo real. En ruta crítica de la sesión de datos o voz.", proto:"Diameter · Nchf · REST", apis:["TMF654","TMF635"]},
+    {id:"n-bil", b:"bss", x:362, y:308, w:234, h:56, l:"Billing convergente", s:"Revenue Monetisation", sol:"billing", d:"Ciclo, rating postpago, impuestos, factura y cobro. Sistema de registro económico.", proto:"REST · SFTP · JMS", apis:["TMF678","TMF666","TMF676"]},
+    {id:"n-wal", b:"bss", x:616, y:308, w:234, h:56, l:"Wallet y pagos", s:"DiWa · pasarelas", sol:"wallet", d:"Saldo monetario, recargas y pago de servicios. Integra mobile money y tarjetas.", proto:"REST · ISO 8583 · webhooks", apis:["TMF670","TMF676","TMF654"]},
+    {id:"n-cvm", b:"bss", x:870, y:308, w:234, h:56, l:"CVM, analítica e IA", s:"Moments CVM · Sensa", sol:"analytics", d:"Segmentación, churn, next-best-offer y detección de fuga de ingresos. Consume eventos, no transacciones.", proto:"Kafka · REST · SQL", apis:["TMF680","TMF681"]},
+
+    {id:"n-som", b:"orch", x:108, y:422, w:312, h:48, l:"Service Order Management", s:"CFS → plan de servicio", sol:"orchestration", d:"Descompone el CFS en RFS y coordina su provisión. Puede ser Tecnotree o un OSS tercero.", proto:"REST TMF641 · BPMN", apis:["TMF641","TMF640"]},
+    {id:"n-rom", b:"orch", x:450, y:422, w:312, h:48, l:"Resource Order Management", s:"reserva y asignación", sol:"orchestration", d:"Reserva SIM, número, IP, VLAN o puerto, y ordena su configuración. Evita colisiones de recurso.", proto:"REST TMF652 · colas", apis:["TMF652","TMF639"]},
+    {id:"n-wf", b:"orch", x:792, y:422, w:312, h:48, l:"Workflow y adaptadores", s:"BPMN · plantillas · rollback", sol:"activation", d:"Ejecuta tareas contra la red con timeouts, reintentos y compensación (saga). Versionado por tecnología.", proto:"NETCONF · SOAP · CLI · SNMP", apis:["TMF640","TMF702"]},
+
+    {id:"n-sinv", b:"inv", x:108, y:520, w:312, h:48, l:"Service Inventory (638)", s:"CFS / RFS · estado", sol:"inventory", d:"Verdad del servicio entregado. Solo el CFS se expone al cliente; el RFS es interno.", proto:"REST TMF638 · eventos", apis:["TMF638","TMF633"]},
+    {id:"n-rinv", b:"inv", x:450, y:520, w:312, h:48, l:"Resource Inventory (639)", s:"físico y lógico", sol:"inventory", d:"Equipos, tarjetas, puertos, VLAN, direcciones IP, SIM y números. Base de la reconciliación.", proto:"REST TMF639 · SNMP/NETCONF", apis:["TMF639","TMF634","TMF768"]},
+    {id:"n-topo", b:"inv", x:792, y:520, w:312, h:48, l:"Topología y asignación", s:"relaciones · capacidad", sol:"inventory", d:"Modelo de dependencias para análisis de impacto: qué servicios caen si se cae un equipo.", proto:"REST · grafo · importación CSV", apis:["TMF639","TMF638"]},
+
+    {id:"n-core", b:"net", x:107, y:620, w:182, h:54, l:"Core 4G/5G", s:"SMF · UPF · MME", sol:"charging", d:"Elementos que solicitan autorización de cuota al OCS/CHF y aplican políticas de sesión.", proto:"Diameter Gx/Gy · N7/N40", apis:[]},
+    {id:"n-ims", b:"net", x:311, y:620, w:182, h:54, l:"IMS / HSS / UDM", s:"voz y perfil", sol:"activation", d:"Perfil del abonado y servicios suplementarios. El alta de SIM y de voz se ejecuta aquí.", proto:"Diameter Sh/Cx · SOAP", apis:[]},
+    {id:"n-pcf", b:"net", x:515, y:620, w:182, h:54, l:"PCF / PCRF", s:"política y QoS", sol:"activation", d:"Aplica el perfil de política del plan: límites, prioridad, bloqueo por consumo.", proto:"Diameter Gx · N7 · REST", apis:[]},
+    {id:"n-olt", b:"net", x:719, y:620, w:182, h:54, l:"OLT / BNG (fibra)", s:"FTTX", sol:"activation", d:"Alta de ONT, VLAN y perfil de velocidad. Requiere verificación por lectura de estado.", proto:"NETCONF · CLI · SNMP", apis:[]},
+    {id:"n-sdn", b:"net", x:923, y:620, w:182, h:54, l:"SDN / Cloud / IoT", s:"virtualización", sol:"orchestration", d:"Funciones virtualizadas y slices. La activación se hace por API del controlador, no por CLI.", proto:"RESTCONF · NETCONF · REST", apis:["TMF664"]},
+  ],
+};
+
+const INTEGRATIONS = [
+  {f:"Canal", t:"API Gateway", p:"HTTPS / REST · OAuth2", d:"Token JWT, contexto de cliente, payload TMF", k:"Crítica", s:"order", c:"A"},
+  {f:"API Gateway", t:"CRM / Catálogo / COM", p:"REST TMF Open API", d:"Customer, offering, productOrder", k:"Crítica", s:"order", c:"A"},
+  {f:"Order Management", t:"Service Order Management", p:"REST TMF641 + eventos", d:"serviceOrder, serviceOrderItem, estado", k:"Crítica", s:"orchestration", c:"A"},
+  {f:"Service Order Mgmt", t:"Activación / Workflow", p:"REST TMF640 · asíncrono", d:"serviceActivation, parámetros de configuración", k:"Crítica", s:"activation", c:"A"},
+  {f:"Activación", t:"HSS / UDM", p:"Diameter Sh / SOAP", d:"Perfil de abonado, servicios suplementarios", k:"Alta", s:"activation", c:"B"},
+  {f:"Activación", t:"PCF / PCRF", p:"Diameter Gx · N7 · REST", d:"Perfil de política, QoS, límites de consumo", k:"Alta", s:"activation", c:"B"},
+  {f:"Activación", t:"OLT / BNG", p:"NETCONF/YANG · CLI · SNMP", d:"ONT, VLAN, perfil de velocidad, puerto", k:"Alta", s:"activation", c:"B"},
+  {f:"Red (SMF/UPF/PGW)", t:"Charging (OCS)", p:"Diameter Gy/Ro · Nchf", d:"CCR-I/U/T, cuota, unidades consumidas", k:"Crítica", s:"charging", c:"A"},
+  {f:"Charging", t:"Billing", p:"Kafka · ficheros CDR", d:"Eventos de uso tarificados, ajustes, reservas", k:"Alta", s:"billing", c:"A"},
+  {f:"Mediación", t:"Billing / Data lake", p:"SFTP · Kafka", d:"CDR normalizados, control de totales", k:"Alta", s:"mediation", c:"A"},
+  {f:"Billing", t:"ERP / Contabilidad", p:"SFTP · REST", d:"Asientos, cartera, impuestos, cobros", k:"Alta", s:"billing", c:"B"},
+  {f:"Billing", t:"Pasarela de pago", p:"REST · ISO 8583 · webhooks", d:"Autorización, conciliación, reversos", k:"Alta", s:"wallet", c:"B"},
+  {f:"Order Management", t:"Inventario (638/639)", p:"REST TMF638/639", d:"service, resource, relaciones", k:"Alta", s:"inventory", c:"A"},
+  {f:"Inventario", t:"Red (descubrimiento)", p:"SNMP · NETCONF · REST", d:"Descubrimiento y reconciliación de recursos", k:"Media", s:"inventory", c:"B"},
+  {f:"Charging / Billing", t:"CVM y analítica", p:"Kafka", d:"Consumo, ARPU, eventos de cliente", k:"Media", s:"analytics", c:"B"},
+  {f:"Alarmas de red", t:"CRM / Assurance", p:"REST TMF642/656 → TMF621", d:"Alarma, servicio afectado, ticket", k:"Media", s:"crm", c:"B"},
+  {f:"Partner / Marketplace", t:"API Gateway", p:"REST TMF931 · CAMARA", d:"Onboarding, consumo, cuotas, facturación", k:"Media", s:"partner", c:"B"},
+];
+
+/* ---------- 05 · ESCENARIOS ---------- */
+const SCENARIOS = [
+  {
+    id:"alta", n:"Alta de cliente con activación de servicio", c:"B",
+    ctx:"Cliente nuevo contrata fibra 600 Mbps y una línea móvil en una sola compra. El reto es que un pedido comercial produzca dos órdenes de servicio con tecnologías distintas y que el cobro empiece solo cuando el servicio esté realmente activo.",
+    actors:["Cliente","Canal","API GW","CRM","Catálogo","COM","SOM","Activación","Red","Inventario"],
+    apis:["TMF632","TMF629","TMF620","TMF679","TMF622","TMF641","TMF640","TMF638","TMF639","TMF681"],
+    steps:[
+      {f:"Cliente", t:"Canal", api:"UI", m:"Alta", d:"Nombre, documento, dirección, consentimientos, método de pago", note:"El canal no debe crear el cliente directamente en base de datos: siempre por API."},
+      {f:"Canal", t:"API GW", api:"TMF632 / TMF629", m:"POST", d:"party + customer", note:"El gateway valida scopes y aplica idempotencia por cabecera."},
+      {f:"API GW", t:"CRM", api:"TMF629", m:"201 Created", d:"customerId, partyId", note:"KYC y deduplicación por documento. Si existe, se reutiliza la party."},
+      {f:"CRM", t:"Catálogo", api:"TMF620 / TMF679", m:"GET / POST", d:"offeringId, addressId → elegible: true", note:"La elegibilidad de fibra se resuelve contra cobertura, no contra el CRM."},
+      {f:"CRM", t:"COM", api:"TMF622", m:"POST", d:"productOrder con 2 orderItem (fibra + móvil)", note:"Un solo pedido comercial; el cliente percibe una sola compra."},
+      {f:"COM", t:"SOM", api:"TMF641", m:"POST", d:"2 serviceOrder (CFS Fibra, CFS Móvil)", note:"Aquí se separan las tecnologías. Cada CFS tiene su propio ciclo."},
+      {f:"SOM", t:"Activación", api:"TMF640", m:"POST", d:"serviceActivation con parámetros OLT/ONT y HSS", note:"Asíncrono: la respuesta es 202 con id de tarea, no el resultado final."},
+      {f:"Activación", t:"Red", api:"NETCONF / CLI / Diameter", m:"Config", d:"ONT serial, VLAN, perfil de velocidad; perfil HSS", note:"Verificar por lectura de estado; un 200 del equipo no prueba que el servicio funcione."},
+      {f:"Activación", t:"Inventario", api:"TMF638 / TMF639", m:"PATCH", d:"service.state=active, resource.serial, IP asignada", note:"El inventario se actualiza al confirmar, no al solicitar."},
+      {f:"SOM", t:"COM", api:"TMF641", m:"Evento", d:"serviceOrder.state=completed", note:"El pedido se cierra solo cuando todos los items están completos."},
+      {f:"COM", t:"Billing", api:"Evento / TMF637", m:"Evento", d:"product activo, fecha efectiva, precio", note:"Regla clave: no facturar antes de la activación confirmada."},
+      {f:"CRM", t:"Cliente", api:"TMF681", m:"POST", d:"SMS/email de bienvenida + acceso a app", note:"Cierra el ciclo de experiencia y reduce llamadas al call center."},
+    ],
+    sample:"POST /productOrder\n{\n  \"productOrder\": {\n    \"externalId\": \"WEB-2026-004512\",\n    \"orderDate\": \"2026-12-09T14:02:00-05:00\",\n    \"productOrderItem\": [\n      { \"id\": \"1\", \"action\": \"add\",\n        \"productOffering\": { \"id\": \"OFF-FIBER-600\" },\n        \"productOrderItem\": [\n          { \"id\": \"1.1\", \"action\": \"add\",\n            \"productOffering\": { \"id\": \"ADD-ONT-WIFI6\" } }\n        ] },\n      { \"id\": \"2\", \"action\": \"add\",\n        \"productOffering\": { \"id\": \"OFF-MOBILE-20GB\" } }\n    ],\n    \"relatedParty\": [ { \"id\": \"cust-88213\", \"role\": \"customer\" } ],\n    \"orderCharacteristic\": [\n      { \"name\": \"installationAddress\", \"value\": \"ADDR-99120\" }\n    ]\n  }\n}",
+  },
+  {
+    id:"upgrade", n:"Cambio de plan con actualización de inventario", c:"B",
+    ctx:"Un cliente con fibra 300 Mbps sube a 600 Mbps. No hay alta de recurso nuevo, pero sí cambio de perfil de política y de velocidad, y un prorrateo en la factura. El error típico es cambiar el producto y no el servicio.",
+    actors:["Cliente","Canal","Catálogo","CRM","COM","SOM","Activación","Red","Inventario","Billing"],
+    apis:["TMF679","TMF637","TMF622","TMF641","TMF640","TMF638","TMF654"],
+    steps:[
+      {f:"Cliente", t:"Canal", api:"UI", m:"Solicitud", d:"producto actual, nueva oferta deseada", note:"La app muestra el delta de precio antes de confirmar."},
+      {f:"Canal", t:"Catálogo", api:"TMF679", m:"POST", d:"offeringId + productId actual → elegible", note:"Valida compatibilidad y que el cliente no tenga ya esa oferta."},
+      {f:"CRM", t:"Inventario", api:"TMF637", m:"GET", d:"product.state=active, características actuales", note:"No se puede modificar un producto suspendido o en provisión."},
+      {f:"CRM", t:"COM", api:"TMF622", m:"POST", d:"productOrderItem action=modify, effectiveDate", note:"Se modifica el producto existente; no se crea uno nuevo."},
+      {f:"COM", t:"SOM", api:"TMF641", m:"POST", d:"serviceOrder modify sobre el CFS de fibra", note:"El CFS conserva su identidad; cambian sus características."},
+      {f:"SOM", t:"Activación", api:"TMF640", m:"POST", d:"nuevo perfil de velocidad y política", note:"Solo se tocan los parámetros afectados: cambio quirúrgico, no reinstalación."},
+      {f:"Activación", t:"Red", api:"NETCONF / Diameter Gx", m:"Config", d:"shaper 600 Mbps en OLT/BNG; perfil QoS en PCF", note:"Aplicar primero el perfil y luego el shaper evita cortes."},
+      {f:"Activación", t:"Inventario", api:"TMF638", m:"PATCH", d:"serviceCharacteristic: velocidad=600", note:"El inventario debe reflejar la capacidad real comprometida."},
+      {f:"COM", t:"Billing", api:"TMF654 / evento", m:"Evento", d:"fecha efectiva → prorrateo y ajuste de buckets", note:"El prorrateo se calcula con la fecha efectiva, no con la de pedido."},
+      {f:"CRM", t:"Cliente", api:"TMF681", m:"POST", d:"confirmación y nueva factura estimada", note:"Comunicar el impacto económico evita disputas en el siguiente ciclo."},
+    ],
+    sample:"PATCH /service/{id}\n{\n  \"service\": {\n    \"state\": \"active\",\n    \"serviceCharacteristic\": [\n      { \"name\": \"downstreamSpeed\", \"value\": \"600\",\n        \"valueType\": \"Mbps\" },\n      { \"name\": \"qosProfile\", \"value\": \"GOLD-600\" }\n    ],\n    \"supportingResource\": [\n      { \"id\": \"res-ont-4471\", \"role\": \"access\" }\n    ],\n    \"serviceRelationship\": [\n      { \"type\": \"supports\", \"service\": { \"id\": \"cfs-fiber-88213\" } }\n    ]\n  }\n}",
+  },
+  {
+    id:"charging", n:"Consumo y cobro en tiempo real", c:"B",
+    ctx:"Un abonado prepago consume datos. La red pide cuota, el OCS autoriza y descuenta, y el evento viaja a billing y a analítica. Todo ocurre en milisegundos y sin intervención humana.",
+    actors:["Cliente","Red (SMF)","OCS","Kafka","Billing","Wallet","App"],
+    apis:["TMF677","TMF635","TMF678","TMF676"],
+    steps:[
+      {f:"Red (SMF)", t:"OCS", api:"Diameter Gy · CCR-I", m:"Request", d:"IMSI, APN, servicio, unidades solicitadas", note:"El OCS debe responder en el presupuesto de latencia de la sesión (típico <50 ms p99)."},
+      {f:"OCS", t:"Red (SMF)", api:"Diameter Gy · CCA", m:"Answer", d:"cuota concedida, validez temporal, result-code 2001", note:"2001 = success. Cualquier otro código debe tener tratamiento explícito en el nodo de red."},
+      {f:"Red (SMF)", t:"OCS", api:"CCR-U", m:"Update", d:"unidades consumidas, tiempo transcurrido", note:"Renovación de cuota: si falla, la sesión debe continuar con la cuota previa."},
+      {f:"OCS", t:"Red (SMF)", api:"CCA", m:"Answer", d:"nueva cuota o 4012 (quota exhausted)", note:"Al agotar saldo, la política la aplica el PCF/PCG, no el OCS por sí solo."},
+      {f:"Red (SMF)", t:"OCS", api:"CCR-T", m:"Terminate", d:"consumo final de la sesión", note:"Liquida la reserva y libera lo no usado."},
+      {f:"OCS", t:"Kafka", api:"Evento", m:"Publish", d:"usageRecord (TMF635) con importe tarificado", note:"Idempotencia por (sessionId, sequenceNumber) para evitar doble cobro."},
+      {f:"Kafka", t:"Billing", api:"Suscripción", m:"Consume", d:"uso agregado por cuenta y periodo", note:"Billing no debe volver a tarificar lo que el OCS ya tarificó: riesgo de doble cobro."},
+      {f:"Billing", t:"Wallet", api:"TMF676", m:"POST", d:"payment contra factura o recarga automática", note:"Reintentos con backoff y conciliación posterior."},
+      {f:"Billing", t:"App", api:"TMF678 / TMF677", m:"GET", d:"factura, saldo y consumo del ciclo", note:"El cliente ve el mismo dato que factura: una sola fuente de verdad."},
+    ],
+    sample:"Diameter CCR (Gy)\n{\n  \"Session-Id\": \"smf01;1723;88213\",\n  \"Auth-Application-Id\": 4,\n  \"Service-Context-Id\": \"32251@3gpp.org\",\n  \"CC-Request-Type\": \"INITIAL_REQUEST\",\n  \"CC-Request-Number\": 0,\n  \"Subscription-Id\": [\n    { \"Subscription-Id-Type\": \"END_USER_E164\",\n      \"Subscription-Id-Data\": \"593XXXXXXXXX\" }\n  ],\n  \"Multiple-Services-Credit-Control\": [\n    { \"Requested-Service-Unit\": { \"CC-Total-Octets\": 104857600 },\n      \"Service-Identifier\": 1 }\n  ]\n}",
+  },
+  {
+    id:"fallo", n:"Fallo de activación, rollback y reconciliación", c:"B",
+    ctx:"El alta de fibra falla en el OLT por timeout. El pedido queda en jeopardy, se dispara compensación, se abre ticket y el inventario debe quedar consistente. Este escenario prueba la madurez de la orquestación.",
+    actors:["SOM","Activación","Red (OLT)","Inventario","COM","Assurance","CRM"],
+    apis:["TMF640","TMF641","TMF638","TMF639","TMF642","TMF656","TMF621"],
+    steps:[
+      {f:"SOM", t:"Activación", api:"TMF640", m:"POST", d:"serviceActivation con parámetros de ONT", note:"Se registra el id de tarea para poder correlacionar después."},
+      {f:"Activación", t:"Red (OLT)", api:"NETCONF", m:"RPC", d:"create ont / set vlan", note:"Timeout de 30 s. El adaptador no debe asumir éxito."},
+      {f:"Red (OLT)", t:"Activación", api:"NETCONF", m:"rpc-error", d:"error-tag: operation-failed", note:"Se reintenta con backoff exponencial (3 intentos)."},
+      {f:"Activación", t:"SOM", api:"TMF640", m:"Callback", d:"state=failed, errorCode=OLT_TIMEOUT", note:"Fallo definitivo tras los reintentos."},
+      {f:"SOM", t:"Inventario", api:"TMF638/639", m:"PATCH", d:"rollback: servicio a reserved, recurso liberado", note:"Compensación de las tareas ya ejecutadas (saga)."},
+      {f:"SOM", t:"COM", api:"TMF641", m:"Evento", d:"serviceOrder.state=exception, jeopardy", note:"El pedido no se cierra ni se cancela: queda en gestión."},
+      {f:"Red (OLT)", t:"Assurance", api:"TMF642", m:"Alarm", d:"alarma de provisión fallida", note:"La alarma se correlaciona con el pedido por externalId."},
+      {f:"Assurance", t:"CRM", api:"TMF656 → TMF621", m:"POST", d:"serviceProblem + ticket al cliente", note:"El cliente recibe un estado real, no un 'en proceso' genérico."},
+      {f:"Operación", t:"SOM", api:"TMF641 / TMF640", m:"Retry", d:"reintento manual tras corregir el puerto OLT", note:"Requiere capacidad de reanudar sin recrear el pedido."},
+      {f:"Inventario", t:"Red (OLT)", api:"TMF639 + SNMP/NETCONF", m:"Reconciliación", d:"comparación registrado vs descubierto", note:"Cierre del ciclo: si no reconcilia, el inventario miente para siempre."},
+    ],
+    sample:"PATCH /serviceOrder/{id}\n{\n  \"serviceOrder\": {\n    \"state\": \"inProgress\",\n    \"serviceOrderItem\": [\n      { \"id\": \"1\", \"state\": \"failed\",\n        \"serviceOrderItemRelationship\": [\n          { \"type\": \"reliesOn\", \"id\": \"2\" }\n        ] }\n    ],\n    \"note\": [\n      { \"text\": \"OLT_TIMEOUT tras 3 reintentos; rollback aplicado\",\n        \"date\": \"2026-12-09T15:41:22-05:00\" }\n    ]\n  }\n}",
+  },
+];
+
+/* ---------- 06 · RIESGOS ---------- */
+const RISKS = [
+  {r:"Frontera BSS/OSS no definida", i:"Alto", p:"Alta", m:"Fijar por contrato quién es dueño de Service Inventory, Resource Inventory y orquestación. Matriz RACI por tarea antes del diseño detallado.", c:"A"},
+  {r:"Doble inventario (BSS y OSS)", i:"Alto", p:"Alta", m:"Un solo sistema de registro por dominio; el otro consume por API o evento. Prohibir escritura directa a la base de datos ajena.", c:"A"},
+  {r:"Migración de saldos y facturación", i:"Crítico", p:"Media", m:"Oleadas por segmento, ciclo paralelo y conciliación al céntimo por cuenta antes del cut-over.", c:"A"},
+  {r:"Latencia o caída del charging", i:"Crítico", p:"Media", m:"Pruebas de carga con tráfico sintético realista, HA geográfica, degradación controlada (grace quota).", c:"A"},
+  {r:"Personalización excesiva del producto", i:"Alto", p:"Alta", m:"Configurar antes que programar. Todo cambio de código debe tener ruta de actualización y pruebas de regresión.", c:"A"},
+  {r:"Versiones de Open API inconsistentes", i:"Medio", p:"Alta", m:"Exigir certificado de conformidad TMF por API y versión, y fijar el contrato en un repositorio de especificaciones.", c:"A"},
+  {r:"Modelo de cliente y dispositivo duplicado", i:"Alto", p:"Alta", m:"Modelo canónico SID, gobierno de datos maestros y regla de deduplicación por documento/serial desde el día uno.", c:"B"},
+  {r:"Dependencia de un partner OSS", i:"Medio", p:"Media", m:"Cláusulas de SLA, escrow de plantillas, documentación de adaptadores y plan de salida.", c:"B"},
+  {r:"Cumplimiento regulatorio local", i:"Alto", p:"Media", m:"Revisión legal temprana: retención de datos, KYC/AML para wallet, facturación electrónica, impuestos.", c:"B"},
+  {r:"Observabilidad insuficiente", i:"Medio", p:"Alta", m:"Correlation-id en todo el flujo, trazas distribuidas, tablero de pedidos en jeopardy y de CDR descuadrados.", c:"B"},
+];
+
+const CHECKLIST = [
+  {g:"Diseño", t:"Mapa de dominios y matriz RACI BSS/OSS acordados por escrito"},
+  {g:"Diseño", t:"Catálogo modelado con CFS/RFS separados desde el inicio"},
+  {g:"Diseño", t:"API Gateway con OAuth2, cuotas, versionado y catálogo de APIs"},
+  {g:"Integración", t:"Contratos OpenAPI versionados y publicados en repositorio común"},
+  {g:"Integración", t:"Bus de eventos con esquemas (Avro/JSON Schema) y política de reintentos"},
+  {g:"Integración", t:"Idempotencia definida en pedidos, activaciones y eventos de uso"},
+  {g:"Datos", t:"Modelo canónico de Party/Customer/Device y reglas de deduplicación"},
+  {g:"Datos", t:"Estrategia de migración de saldos con conciliación paralela"},
+  {g:"Operación", t:"Simuladores de red para probar activación sin tocar producción"},
+  {g:"Operación", t:"Tablero de jeopardy, fallos de activación y CDR descuadrados"},
+  {g:"Seguridad", t:"Gestión de secretos, mTLS interno y enmascarado de datos en logs"},
+  {g:"Continuidad", t:"Prueba de failover del OCS y del API Gateway con tráfico real"},
+];
+
+const ROADMAP = [
+  {ph:"Fase 0 · 4-6 sem", t:"Descubrimiento y arquitectura", c:"#5aa9ff", it:["Inventario de sistemas y contratos actuales","Mapa de dominios y RACI BSS/OSS","Modelo canónico SID mínimo","Plan de integración y entornos"]},
+  {ph:"Fase 1 · 3-5 meses", t:"Fundaciones", c:"#35d0ba", it:["API Gateway, IAM y bus de eventos","Catálogo y CRM en paralelo","Order management con un flujo piloto","Inventario de producto"]},
+  {ph:"Fase 2 · 4-6 meses", t:"Monetización", c:"#f2b544", it:["Charging y billing convergente","Mediación y control de totales","Wallet y pasarelas","Migración por oleadas"]},
+  {ph:"Fase 3 · continuo", t:"Escala y optimización", c:"#a78bfa", it:["Orquestación end-to-end y assurance","CVM e IA sobre datos unificados","B2B2X y marketplace","Reconciliación automática"]},
+];
+
+/* ---------- 07 · FUENTES ---------- */
+const SOURCES = [
+  {n:"Tecnotree · sitio corporativo", u:"https://www.tecnotree.com/", use:"Portafolio, métricas declaradas, casos y notas de prensa", f:"Dic-2026", c:"A"},
+  {n:"Tecnotree · Investor Relations", u:"https://investors.tecnotree.com/", use:"Resultados FY2024/FY2025, guidance, comunicados de bolsa", f:"2026", c:"A"},
+  {n:"Tecnotree · página TM Forum", u:"https://www.tecnotree.com/tmforum/", use:"Certificación Diamond, 59 Open APIs, eTOM certificado", f:"2026", c:"A"},
+  {n:"TM Forum · Open API Table", u:"https://www.tmforum.org/oda/open-apis/", use:"Números, versiones y estado de cada API TMF", f:"2026", c:"A"},
+  {n:"TM Forum · Conformance / Certified products", u:"https://www.tmforum.org/conformance-certification/", use:"Verificación de la certificación real por producto y versión", f:"2026", c:"A"},
+  {n:"TM Forum · SID (Information Framework)", u:"https://www.tmforum.org/oda/information-systems/", use:"Entidades Party, Customer, Service, Resource, Device y relaciones", f:"2026", c:"A"},
+  {n:"TM Forum · eTOM / Business Process Framework", u:"https://www.tmforum.org/oda/business-processes/", use:"Mapeo de procesos nivel 2 y 3", f:"2026", c:"A"},
+  {n:"Tecnotree · FY2025 results deck", u:"https://investors.tecnotree.com/", use:"Ingresos, clientes nuevos, mix recurrente", f:"Feb-2026", c:"A"},
+  {n:"Comunicado ARR Medio Oriente (USD 12 M)", u:"https://view.news.eu.nasdaq.com/", use:"Contrato 3 años con tier-1, nov-2026", f:"Nov-2026", c:"A"},
+  {n:"IDC MarketScape CX Platforms 2025", u:"https://www.tecnotree.com/", use:"Posicionamiento Major Player (resumen del proveedor)", f:"2025-2026", c:"M"},
+  {n:"Brochure corporativo Tecnotree", u:"https://www.tecnotree.com/", use:"Clientes citados (MTN, América Móvil) y oficinas", f:"2021 (histórico)", c:"M"},
+  {n:"Prensa especializada y analistas", u:"—", use:"Contexto de mercado y competidores", f:"2024-2026", c:"M"},
+];
+
+const GLOSSARY = [
+  {t:"BSS", d:"Business Support System. Sistemas de negocio del operador: CRM, catálogo, pedidos, charging, billing."},
+  {t:"OSS", d:"Operations Support System. Sistemas de operación de red: inventario, activación, orquestación, assurance."},
+  {t:"OCS", d:"Online Charging System. Tarifica y autoriza consumo en tiempo real, antes de entregar el servicio."},
+  {t:"CCS / CHF", d:"Converged Charging System / Charging Function (5G). Evolución del OCS hacia arquitectura de servicios."},
+  {t:"Gy / Ro", d:"Interfaces Diameter de charging basado en cuota (Gy) y basado en eventos (Ro)."},
+  {t:"Nchf", d:"Interfaz HTTP/2 del 5G Charging Function (arquitectura SBA)."},
+  {t:"CFS", d:"Customer Facing Service. Servicio que el cliente percibe y contrata."},
+  {t:"RFS", d:"Resource Facing Service. Servicio que la red necesita para entregar un CFS."},
+  {t:"CDR", d:"Call/Charging Data Record. Registro de uso generado por la red."},
+  {t:"SID", d:"Shared Information/Data Model de TM Forum. Modelo de información común del sector."},
+  {t:"ODA", d:"Open Digital Architecture. Arquitectura de referencia de TM Forum, basada en componentes y Open APIs."},
+  {t:"TAM", d:"Telecom Application Map. Mapa de aplicaciones de TM Forum, alineado con eTOM."},
+  {t:"eTOM", d:"Enhanced Telecom Operations Map. Framework de procesos de negocio del operador."},
+  {t:"CPQ", d:"Configure, Price, Quote. Configuración, precio y cotización de ofertas."},
+  {t:"SOM / ROM", d:"Service Order Management / Resource Order Management."},
+  {t:"Jeopardy", d:"Estado de un pedido en riesgo de incumplir su fecha comprometida."},
+  {t:"Saga", d:"Patrón de transacciones distribuidas con compensación ante fallo."},
+  {t:"Idempotencia", d:"Propiedad por la que repetir una operación no duplica su efecto."},
+  {t:"DCB", d:"Direct Carrier Billing. Cobro de servicios de terceros en la factura del operador."},
+  {t:"MVNO / MVNE", d:"Operador móvil virtual / habilitador de operadores virtuales."},
+  {t:"FTTX", d:"Familia de tecnologías de fibra hasta el hogar o el edificio."},
+  {t:"B2B2X", d:"Modelo de negocio operador–partner–cliente final, con APIs y marketplace."},
+];
+
+/* ---------- 03b · eTOM ---------- */
+const ETOM = [
+  {p:"1.1 Gestión de relación con el cliente (CRM)", c:"Alta", d:"Tecnotree cubre Customer 360, interacciones, casos y self-care.", n:"BSS"},
+  {p:"1.2 Gestión de oferta y producto", c:"Alta", d:"Catálogo, CPQ y ciclo de vida de la oferta (CDOM).", n:"BSS"},
+  {p:"1.3 Gestión de pedidos", c:"Alta", d:"Product order y service order; la parte de resource order depende del OSS.", n:"BSS/OSS"},
+  {p:"1.4 Gestión de ingresos", c:"Alta", d:"Charging, billing, wallet y settlement mayorista.", n:"BSS"},
+  {p:"1.5 Gestión de partners y ecosistema", c:"Media", d:"Wholesale billing, marketplace y APIs B2B2X.", n:"BSS"},
+  {p:"2.1 Gestión de servicio (fulfillment)", c:"Media", d:"Cobertura vía service order management; validar módulo real por proyecto.", n:"OSS"},
+  {p:"2.2 Gestión de recurso (fulfillment)", c:"Baja", d:"Activación y provisioning existen en despliegues, pero la cobertura multi-vendor debe probarse.", n:"OSS"},
+  {p:"2.3 Gestión de inventario", c:"Media", d:"Digital Resource Management existe como producto; el alcance de topología es la duda clave.", n:"OSS"},
+  {p:"3.x Assurance (problemas, calidad, alarmas)", c:"Baja", d:"No es el núcleo de Tecnotree; se cubre con OSS de red o integración.", n:"OSS"},
+  {p:"4.x Facturación y gestión de ingresos (nivel 3)", c:"Alta", d:"Rating, facturación, cobro, dunning, impuestos.", n:"BSS"},
+  {p:"5.x Gestión de proveedores y empresa", c:"Media", d:"Compras y partners vía wholesale; ERP suele ser externo.", n:"BSS"},
+  {p:"6.x Gestión de conocimiento e IA", c:"Media", d:"Sensa/Moments CVM y analítica; sin confirmar módulos de knowledge management.", n:"BSS"},
+];
+
+const COVERAGE = {
+  cols:["Comercial","Cliente","Servicio","Recurso","Facturación","Integración"],
+  rows:[
+    {n:"CRM / Customer 360", v:[2,3,1,0,1,2]},
+    {n:"Catálogo y CPQ", v:[3,1,1,1,2,1]},
+    {n:"Order Management", v:[2,1,3,2,1,3]},
+    {n:"Charging (OCS)", v:[1,1,1,0,3,3]},
+    {n:"Billing", v:[1,1,0,0,3,2]},
+    {n:"Orquestación", v:[1,0,3,3,0,2]},
+    {n:"Activación", v:[0,0,2,3,0,2]},
+    {n:"Inventario", v:[1,0,3,3,1,2]},
+    {n:"Wallet / pagos", v:[2,2,0,0,3,2]},
+    {n:"CVM / analítica", v:[2,3,0,0,1,2]},
+  ],
+};
+
+/* ============================================================
+   MOTOR DE LA APLICACIÓN
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const conf = c => '<span class="conf ' + c + '" title="' + esc(CONF[c].d) + '"><i></i>' + CONF[c].t + '</span>';
+const solById = id => SOLUTIONS.find(x => x.id === id);
+const apiById = id => APIS.find(x => x.id === id);
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem("tt_" + k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("tt_" + k, JSON.stringify(v)); } catch(e){} }
+};
+
+const S = {
+  route: "resumen", tab: "apis", dom: "all", apiQ: "",
+  scn: 0, step: -1, playing: false, timer: null,
+  node: null, sid: null, sol: null, drawerOpen: false
+};
+
+/* ---------- utilidades de UI ---------- */
+function stats(){
+  const all = [];
+  CORPORATE.ficha.forEach(x => all.push(x.c));
+  CORPORATE.clients.forEach(x => all.push(x.c));
+  CORPORATE.products.forEach(x => all.push(x.c));
+  SOLUTIONS.forEach(x => all.push(x.conf));
+  APIS.forEach(x => all.push(x.c));
+  return {A: all.filter(x=>x==="A").length, M: all.filter(x=>x==="M").length, B: all.filter(x=>x==="B").length, T: all.length};
+}
+function pageHead(eyebrow, title, lead, meta){
+  return '<div class="pagehead"><div class="eyebrow">' + eyebrow + '</div><h1>' + title + '</h1>'
+    + '<p class="lead">' + lead + '</p>'
+    + (meta ? '<div class="meta">' + meta.map(m=>'<span>'+m+'</span>').join('') + '</div>' : '')
+    + '</div>';
+}
+function secHead(t, hint){
+  return '<div class="sechead"><h2>' + t + '</h2>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+}
+function note(kind, txt){
+  const ico = kind==="info" ? "i" : kind==="warn" ? "!" : "!";
+  return '<div class="note ' + kind + '"><span class="ico">' + ico + '</span><div>' + txt + '</div></div>';
+}
+
+/* ---------- NAVEGACIÓN ---------- */
+function renderNav(){
+  $("#nav").innerHTML = SECTIONS.map(s =>
+    '<a href="#/' + s.id + '" data-go="' + s.id + '" class="' + (S.route===s.id?'on':'') + '">'
+    + '<span class="n">' + s.n + '</span><span>' + s.t + '</span></a>').join("");
+}
+
+/* ---------- DRAWER ---------- */
+function openDrawer(html){
+  const d = $("#drawer");
+  d.innerHTML = html;
+  d.classList.add("on"); d.setAttribute("aria-hidden","false");
+  S.drawerOpen = true;
+}
+function closeDrawer(){
+  const d = $("#drawer");
+  d.classList.remove("on"); d.setAttribute("aria-hidden","true");
+  S.drawerOpen = false;
+}
+
+/* ---------- DRAWER: SOLUCIÓN ---------- */
+function solDrawer(id){
+  const s = solById(id); if(!s) return;
+  const apis = (s.apis||[]).map(a => '<span class="pill blue mono">' + a + '</span>').join(" ");
+  openDrawer(
+    '<div class="dhead"><div><div class="eyebrow" style="margin-bottom:6px">' + s.layer + ' · ' + esc(s.tag) + '</div>'
+    + '<h3>' + esc(s.name) + '</h3></div><button class="dclose" data-close="1" aria-label="Cerrar">✕</button></div>'
+    + '<div class="dbody">'
+    + '<div class="tagrow">' + conf(s.conf) + '<span class="pill">' + esc(s.product) + '</span></div>'
+    + '<p style="margin-top:14px">' + esc(s.role) + '</p>'
+    + '<h4 class="t">Bloques funcionales</h4><ul>' + s.blocks.map(b=>'<li>'+esc(b)+'</li>').join("") + '</ul>'
+    + '<h4 class="t">Flujo de proceso clave</h4><ol class="steps">' + s.flows.map(f=>'<li><b></b>'+esc(f)+'</li>').join("") + '</ol>'
+    + '<h4 class="t">Interfaces y protocolos</h4><div class="tagrow">' + s.ifaces.map(i=>'<span class="pill mono">'+esc(i)+'</span>').join("") + '</div>'
+    + '<h4 class="t">Open APIs relevantes</h4><div class="tagrow">' + (apis||'<span class="dim small">No aplica directamente</span>') + '</div>'
+    + '<h4 class="t">Quién lo opera</h4><p class="small">' + esc(s.team) + '</p>'
+    + '<h4 class="t">Nota del arquitecto</h4><div class="note info"><span class="ico">i</span><div>' + esc(s.notes) + '</div></div>'
+    + '</div>');
+}
+
+/* ---------- DRAWER: API ---------- */
+function apiDrawer(id){
+  const a = apiById(id); if(!a) return;
+  const sols = (a.sol||[]).map(x => solById(x)).filter(Boolean);
+  openDrawer(
+    '<div class="dhead"><div><div class="eyebrow" style="margin-bottom:6px">' + esc(a.d) + ' · ' + esc(a.l) + '</div>'
+    + '<h3 class="mono">' + a.id + '</h3><div class="sub">' + esc(a.n) + '</div></div>'
+    + '<button class="dclose" data-close="1" aria-label="Cerrar">✕</button></div>'
+    + '<div class="dbody">' + conf(a.c)
+    + '<h4 class="t">Para qué sirve</h4><p>' + esc(a.use) + '</p>'
+    + '<h4 class="t">Recursos principales</h4><pre class="seqpre">' + esc(a.ops) + '</pre>'
+    + '<h4 class="t">Soluciones donde aplica</h4><div class="tagrow">'
+    + (sols.length ? sols.map(s=>'<span class="pill acc">'+esc(s.name)+'</span>').join("") : '<span class="dim">Transversal</span>')
+    + '</div>'
+    + '<h4 class="t">Cómo verificarla</h4><p class="small">Consultar la Open API Table de TM Forum para la versión vigente y el certificado de conformidad del producto. La numeración TMF es estable, pero las versiones (v3, v4, v5) no son intercambiables.</p>'
+    + '</div>');
+}
+
+/* ---------- DRAWER: NODO DE ARQUITECTURA ---------- */
+function nodeDrawer(id){
+  const n = ARCH.nodes.find(x => x.id === id); if(!n) return;
+  const s = n.sol ? solById(n.sol) : null;
+  openDrawer(
+    '<div class="dhead"><div><div class="eyebrow" style="margin-bottom:6px">' + esc((ARCH.bands.find(b=>b.id===n.b)||{}).l||"") + '</div>'
+    + '<h3>' + esc(n.l) + '</h3><div class="sub">' + esc(n.s || "") + '</div></div>'
+    + '<button class="dclose" data-close="1" aria-label="Cerrar">✕</button></div>'
+    + '<div class="dbody"><p>' + esc(n.d) + '</p>'
+    + '<h4 class="t">Protocolos</h4><div class="tagrow"><span class="pill mono">' + esc(n.proto) + '</span></div>'
+    + (n.apis && n.apis.length ? '<h4 class="t">APIs expuestas o consumidas</h4><div class="tagrow">' + n.apis.map(a=>'<span class="pill blue mono">'+a+'</span>').join("") + '</div>' : '')
+    + (s ? '<h4 class="t">Solución asociada</h4><button class="chip" data-sol="' + s.id + '">' + esc(s.name) + ' →</button>' : '')
+    + '</div>');
+}
+
+/* ---------- DRAWER: ENTIDAD SID ---------- */
+function sidDrawer(id){
+  const e = SID.entities.find(x => x.id === id); if(!e) return;
+  const rels = SID.rels.filter(r => r.f===id || r.t===id).map(r => {
+    const other = r.f===id ? r.t : r.f;
+    const o = SID.entities.find(x=>x.id===other);
+    return '<li>' + esc(o ? o.n : other) + ' <span class="dim">(' + (r.f===id ? "→ " : "← ") + esc(r.l) + ')</span></li>';
+  }).join("");
+  openDrawer(
+    '<div class="dhead"><div><div class="eyebrow" style="margin-bottom:6px">' + esc(e.abe) + '</div>'
+    + '<h3>' + esc(e.n) + '</h3></div><button class="dclose" data-close="1" aria-label="Cerrar">✕</button></div>'
+    + '<div class="dbody">' + conf(e.c)
+    + '<h4 class="t">Definición</h4><p>' + esc(e.d) + '</p>'
+    + '<h4 class="t">Relaciones</h4><ul>' + (rels || '<li class="dim">Sin relaciones en este mapa</li>') + '</ul>'
+    + '<h4 class="t">Dónde vive en Tecnotree</h4><p class="small">' + esc(e.rel) + '</p>'
+    + '</div>');
+}
+
+/* ---------- DIAGRAMA DE ARQUITECTURA ---------- */
+function archSVG(){
+  const W = ARCH.view[0], H = ARCH.view[1];
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Arquitectura de referencia por capas">';
+  s += '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
+     + '<path d="M0 0 L10 5 L0 10 z" fill="#3d5a70"/></marker>'
+     + '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1621"/><stop offset="1" stop-color="#080e15"/></linearGradient></defs>';
+  s += '<rect width="' + W + '" height="' + H + '" fill="url(#bg)"/>';
+
+  ARCH.bands.forEach(b => {
+    s += '<rect x="8" y="' + b.y + '" width="' + (W-16) + '" height="' + b.h + '" rx="10" fill="' + b.c + '0d" stroke="' + b.c + '2e"/>';
+    const cy = b.y + b.h/2;
+    const parts = b.l.split("\n");
+    if(parts.length === 1){
+      s += '<text x="18" y="' + (cy+3) + '" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2" fill="' + b.c + '" opacity=".85">' + parts[0] + '</text>';
+    } else {
+      s += '<text x="18" y="' + (cy-4) + '" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2" fill="' + b.c + '" opacity=".85">' + parts[0] + '</text>';
+      s += '<text x="18" y="' + (cy+8) + '" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2" fill="' + b.c + '" opacity=".85">' + parts[1] + '</text>';
+    }
+  });
+
+  // conectores verticales entre capas
+  [300, 560, 820].forEach(x => {
+    for(let i=0;i<ARCH.bands.length-1;i++){
+      const a = ARCH.bands[i], b = ARCH.bands[i+1];
+      s += '<line x1="' + x + '" y1="' + (a.y+a.h-1) + '" x2="' + x + '" y2="' + (b.y+2) + '" stroke="#2f465c" stroke-width="1.1" stroke-dasharray="3 4" marker-end="url(#ar)"/>';
+    }
+  });
+
+  ARCH.nodes.forEach(n => {
+    const b = ARCH.bands.find(x => x.id === n.b) || {c:"#35d0ba"};
+    const on = S.node === n.id;
+    s += '<g class="node' + (on?" on":"") + '" data-node="' + n.id + '" tabindex="0" role="button" aria-label="' + esc(n.l) + '">';
+    s += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="7" fill="#101c28" stroke="' + b.c + (on?"":"55") + '" stroke-width="1"/>';
+    s += '<rect x="' + n.x + '" y="' + n.y + '" width="3" height="' + n.h + '" rx="1.5" fill="' + b.c + '"/>';
+    s += '<text x="' + (n.x+13) + '" y="' + (n.y+ (n.h>48?20:18)) + '" font-family="Segoe UI,system-ui" font-size="11.5" font-weight="600" fill="#dbe8f4">' + esc(n.l) + '</text>';
+    s += '<text x="' + (n.x+13) + '" y="' + (n.y+ (n.h>48?36:33)) + '" font-family="ui-monospace,monospace" font-size="8.6" fill="#7c94ab">' + esc(n.s||"") + '</text>';
+    if(n.h > 50){
+      s += '<text x="' + (n.x+13) + '" y="' + (n.y+50) + '" font-family="ui-monospace,monospace" font-size="8.2" fill="#4f6b84">' + (n.apis&&n.apis.length ? n.apis.slice(0,3).join(" · ") : "&nbsp;") + '</text>';
+    }
+    s += '</g>';
+  });
+  s += '</svg>';
+  return s;
+}
+
+/* ---------- DIAGRAMA SID ---------- */
+function sidSVG(){
+  const W = 1150, H = 570, BW = 190, BH = 48;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Modelo SID: relaciones entre entidades">';
+  s += '<defs><marker id="sida" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#46647c"/></marker></defs>';
+  const box = id => SID.entities.find(e=>e.id===id);
+
+  // relaciones
+  SID.rels.forEach(r => {
+    const a = box(r.f), b = box(r.t);
+    if(!a || !b) return;
+    const aw = BW, ah = BH;
+    let x1,y1,x2,y2,d;
+    if(b.x > a.x + 40){
+      x1 = a.x + aw; y1 = a.y + ah/2; x2 = b.x - 2; y2 = b.y + ah/2;
+      d = 'M' + x1 + ' ' + y1 + ' C' + (x1+45) + ' ' + y1 + ' ' + (x2-45) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+    } else if(b.y > a.y + 20){
+      x1 = a.x + aw/2; y1 = a.y + ah; x2 = b.x + aw/2; y2 = b.y - 2;
+      d = 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (y1+34) + ' ' + x2 + ' ' + (y2-34) + ' ' + x2 + ' ' + y2;
+    } else {
+      x1 = a.x; y1 = a.y + ah/2; x2 = b.x + aw; y2 = b.y + ah/2;
+      d = 'M' + x1 + ' ' + y1 + ' C' + (x1-45) + ' ' + y1 + ' ' + (x2+45) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+    }
+    const active = S.sid && (r.f===S.sid || r.t===S.sid);
+    s += '<path d="' + d + '" fill="none" stroke="' + (active?"#35d0ba":"#2b4155") + '" stroke-width="' + (active?1.8:1) + '" marker-end="url(#sida)" opacity="' + (active?1:.8) + '"/>';
+    if(active){
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const w = r.l.length * 5.1 + 10;
+      s += '<rect x="' + (mx-w/2) + '" y="' + (my-7) + '" width="' + w + '" height="14" rx="4" fill="#0b131c" stroke="#2b4155"/>';
+      s += '<text x="' + mx + '" y="' + (my+3) + '" text-anchor="middle" font-family="ui-monospace,monospace" font-size="8" fill="#9ce8dc">' + esc(r.l) + '</text>';
+    }
+  });
+
+  // entidades
+  SID.entities.forEach(e => {
+    const on = S.sid === e.id;
+    s += '<g class="node' + (on?" on":"") + '" data-sid="' + e.id + '" tabindex="0" role="button" aria-label="' + esc(e.n) + '">';
+    s += '<rect x="' + e.x + '" y="' + e.y + '" width="' + BW + '" height="' + BH + '" rx="8" fill="' + (on?"#123a3a":"#101c28") + '" stroke="' + (on?"#35d0ba":"#2b4257") + '" stroke-width="' + (on?2:1) + '"/>';
+    s += '<text x="' + (e.x+13) + '" y="' + (e.y+21) + '" font-family="ui-monospace,monospace" font-size="11" font-weight="600" fill="' + (on?"#d9fff8":"#cfe0ef") + '">' + esc(e.n) + '</text>';
+    s += '<text x="' + (e.x+13) + '" y="' + (e.y+35) + '" font-family="Segoe UI,system-ui" font-size="8.6" fill="#6f879d">' + esc(e.abe) + '</text>';
+    s += '</g>';
+  });
+  s += '</svg>';
+  return s;
+}
+
+/* ---------- VISTA: RESUMEN ---------- */
+function viewResumen(){
+  const st = stats();
+  return '<section class="view">'
+    + '<div class="hero">'
+      + '<div class="eyebrow">Consola de arquitectura · BSS / OSS</div>'
+      + '<h1>El ecosistema TecnoTREE, mapeado para decidir.</h1>'
+      + '<p>Un modelo navegable de las soluciones de Tecnotree, su encaje en TM Forum y los puntos exactos donde se integra con la red. Cada afirmación lleva su nivel de confianza y su fuente; lo que no se pudo verificar está marcado como tal.</p>'
+      + '<div class="chips">'
+        + '<span class="pill acc">' + SOLUTIONS.length + ' soluciones</span>'
+        + '<span class="pill blue">' + APIS.length + ' Open APIs TMF</span>'
+        + '<span class="pill pur">' + SID.entities.length + ' entidades SID</span>'
+        + '<span class="pill">' + SCENARIOS.length + ' escenarios de integración</span>'
+        + '<span class="pill">' + INTEGRATIONS.length + ' interfaces</span>'
+      + '</div>'
+    + '</div>'
+
+    + '<div class="grid g4" style="margin-bottom:26px">'
+      + '<div class="card kpi"><div class="v">100+</div><div class="k">operadores atendidos</div><div class="src">declarado · tecnotree.com</div></div>'
+      + '<div class="card kpi"><div class="v">70+</div><div class="k">países</div><div class="src">declarado · tecnotree.com</div></div>'
+      + '<div class="card kpi"><div class="v">59</div><div class="k">Open APIs certificadas</div><div class="src">TM Forum · Diamond</div></div>'
+      + '<div class="card kpi"><div class="v">€77,4M</div><div class="k">ingresos FY2025</div><div class="src">IR deck · feb 2026</div></div>'
+    + '</div>'
+
+    + secHead("Cinco lecturas que cambian la conversación", "síntesis del análisis")
+    + '<div class="grid g2">'
+      + '<div class="card"><h3>1 · Es un BSS, no un OSS</h3><p>El centro de gravedad de Tecnotree es order-to-cash: catálogo, CRM, pedidos, charging y billing. Activación, orquestación e inventario de red existen en el portafolio, pero la cobertura multi-vendor y la profundidad de topología deben probarse proyecto a proyecto.</p><div class="foot">' + conf("A") + '<span class="pill">Charging · Billing · CDOM</span></div></div>'
+      + '<div class="card"><h3>2 · La frontera BSS/OSS es el riesgo real</h3><p>No es un problema de producto sino de contrato: quién es dueño del inventario de servicio, quién ejecuta la orquestación y quién responde por el fallo. Sin RACI explícito, el programa se atasca en la primera integración.</p><div class="foot">' + conf("A") + '<span class="pill">RACI</span><span class="pill">SLA</span></div></div>'
+      + '<div class="card"><h3>3 · TM Forum es su mejor argumento comercial</h3><p>Certificación Diamond, 59 APIs y el primer caso certificado de implementación real de Open APIs. Eso reduce el coste de integración, pero no lo elimina: la conformidad se certifica por API y por versión.</p><div class="foot">' + conf("A") + '<span class="pill">ODA</span><span class="pill">Open API</span></div></div>'
+      + '<div class="card"><h3>4 · El modelo SID ordena la conversación</h3><p>Separar Party, Customer, Product, Service y Resource evita el error clásico de guardar el IMEI en el CRM. Device es un recurso físico, no un atributo del cliente.</p><div class="foot">' + conf("A") + '<span class="pill">SID</span><span class="pill">Customer 360</span></div></div>'
+      + '<div class="card"><h3>5 · El dato manda sobre la IA</h3><p>La capa de IA (Sensa, CVM) solo es accionable si antes existe un cliente único y un catálogo de métricas. Empezar por la IA sin gobierno de datos produce dashboards que nadie usa.</p><div class="foot">' + conf("M") + '<span class="pill">Sensa</span><span class="pill">CVM</span></div></div>'
+      + '<div class="card"><h3>Cómo leer este documento</h3><p>Cada dato lleva una etiqueta: <b>Alta</b> si está en fuente oficial, <b>Media</b> si es secundaria y <b>Baja</b> si es patrón de industria. Las cifras del proveedor se citan como declaración, no como hecho auditado.</p><div class="foot"><span class="pill">' + st.A + ' afirmaciones alta</span><span class="pill">' + st.M + ' media</span><span class="pill">' + st.B + ' baja</span></div></div>'
+    + '</div>'
+
+    + secHead("Mapa de la aplicación", "8 secciones · navegación lateral")
+    + '<div class="grid g3">'
+      + SECTIONS.slice(1).map((s,i) => {
+          const desc = ["Quién es Tecnotree, a quién sirve y contra quién compite.",
+            "Función, bloques, flujos y protocolos de cada solución.",
+            "Open APIs, TMF638/639/640, SID y eTOM aplicados al mapa.",
+            "Capas, interfaces y presupuestos no funcionales.",
+            "Cuatro integraciones paso a paso, con datos intercambiados.",
+            "Riesgos, checklist y hoja de ruta por fases.",
+            "Qué se verificó, dónde y con qué confianza.",
+            "Términos del dominio para lectores no técnicos."][i] || "";
+          return '<div class="card" style="cursor:pointer" data-go="' + s.id + '"><h3><span class="mono dim small">' + s.n + '</span> ' + s.t + '</h3><p>' + desc + '</p><div class="foot"><span class="pill acc">abrir →</span></div></div>';
+        }).join("")
+    + '</div>'
+
+    + '<div class="hr"></div>'
+    + note("info", "<b>Alcance y límites.</b> Este documento se construyó con información pública disponible hasta diciembre de 2026 y conocimiento de arquitectura BSS/OSS. No incluye información confidencial de Tecnotree ni de sus clientes. Las cifras de clientes y contratos son declaraciones del proveedor o de sus comunicados, no datos auditados. Todo dato marcado como Media o Baja debe confirmarse antes de usarse en una propuesta económica.")
+    + '</section>';
+}
+
+/* ---------- VISTA: CORPORATIVO ---------- */
+function viewCorporate(){
+  return '<section class="view">'
+    + pageHead("01 · Perfil corporativo", "Quién es TecnoTREE",
+      "Proveedor finlandés de BSS para operadores y proveedores de servicios digitales. Su historia es la de un especialista en monetización que evolucionó hacia un stack digital completo, con TM Forum como eje de su discurso de arquitectura.",
+      ["Cotiza en Nasdaq Helsinki", "Sede en Espoo", "Fundada en 1978", "Datos a dic-2026"])
+
+    + secHead("Ficha corporativa", "verificación dato a dato")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:150px">Aspecto</th><th>Dato</th><th style="width:90px">Confianza</th><th style="width:210px">Fuente</th></tr></thead><tbody>'
+      + CORPORATE.ficha.map(f => '<tr><td><b>' + esc(f.k) + '</b></td><td>' + esc(f.v) + '</td><td>' + conf(f.c) + '</td><td class="dim small">' + esc(f.s) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+    + '<div style="margin-top:14px">' + note("", "<b>Ojo con las métricas.</b> Tecnotree declara cifras que varían según la fuente y la fecha (por ejemplo 990M de suscriptores, 137 patentes de IA o 60/70 países). Son válidas como argumento de marketing, no como dato contractual: si el número entra en un business case, hay que pedir la certificación al proveedor.") + '</div>'
+
+    + secHead("Clientes representativos por región", "solo referencias con respaldo documental")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:110px">Región</th><th style="width:190px">Cliente</th><th>Detalle</th><th style="width:90px">Confianza</th></tr></thead><tbody>'
+      + CORPORATE.clients.map(c => '<tr><td><span class="pill">' + esc(c.r) + '</span></td><td><b>' + esc(c.n) + '</b></td><td>' + esc(c.d) + '</td><td>' + conf(c.c) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+    + '<p class="sub" style="margin-top:10px">La cartera declarada supera los 100 operadores; aquí solo aparecen los que tienen una referencia pública identificable. La ausencia de un nombre no significa que no sea cliente: significa que no se pudo verificar.</p>'
+
+    + secHead("Portafolio de productos", "nombres comerciales vigentes")
+    + '<div class="grid g3">'
+      + CORPORATE.products.map(p => '<div class="card"><h3>' + esc(p.n) + '</h3><p>' + esc(p.d) + '</p><div class="foot">' + conf(p.c) + '</div></div>').join("")
+    + '</div>'
+
+    + secHead("Presencia geográfica", "oficinas y centros de entrega")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:150px">Ciudad</th><th style="width:130px">País</th><th>Rol</th><th style="width:90px">Confianza</th></tr></thead><tbody>'
+      + CORPORATE.sites.map(s => '<tr><td><b>' + esc(s.c) + '</b></td><td>' + esc(s.p) + '</td><td>' + esc(s.r) + '</td><td>' + conf(s.k) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+    + '<p class="sub" style="margin-top:10px">LATAM es una región relevante para el despliegue (Argentina, Brasil, Ecuador, Perú, México). La existencia de una oficina propia en Colombia no se pudo verificar: hay ofertas de empleo, no entidad confirmada.</p>'
+
+    + secHead("Proyectos y casos de referencia", "orden cronológico")
+    + '<div class="split"><div>'
+      + '<ol class="steps">' + CORPORATE.cases.map(c => '<li><b>' + esc(c.t) + ' <span class="pill mono" style="margin-left:6px">' + esc(c.f) + '</span></b>' + esc(c.d) + ' ' + conf(c.c) + '</li>').join("") + '</ol>'
+    + '</div><div>'
+      + note("info", "<b>Lo que no está aquí.</b> No se incluyen contratos con nombre, valor y fecha que no aparezcan en un comunicado oficial. Cualquier lista de clientes de terceros (analistas, ferias, LinkedIn) debe contrastarse antes de citarse en una propuesta.")
+      + '<div class="card" style="margin-top:14px"><h3>Patrón de mercado</h3><p>El crecimiento reciente se apoya en tres palancas: ampliación de cuentas existentes (ARR), entrada en el segmento de valor de operadores tier-1 y verticales (MVNO, FTTX, fintech).</p><div class="foot">' + conf("M") + '<span class="pill">IR deck FY2025</span></div></div>'
+    + '</div></div>'
+
+    + secHead("Competidores", "directos e indirectos")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:190px">Categoría</th><th style="width:340px">Competidores</th><th>Lectura</th><th style="width:80px">Conf.</th></tr></thead><tbody>'
+      + CORPORATE.competitors.map(c => '<tr><td><b>' + esc(c.t) + '</b></td><td>' + esc(c.n) + '</td><td>' + esc(c.d) + '</td><td>' + conf(c.c) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: SOLUCIONES ---------- */
+function viewSolutions(){
+  const layers = ["BSS","OSS","Integración"];
+  const list = S.sol ? SOLUTIONS.filter(x=>x.layer===S.sol) : SOLUTIONS;
+  return '<section class="view">'
+    + pageHead("02 · Mapa de soluciones", "Qué hace cada pieza",
+      "Catorce soluciones tradicionales, agrupadas por capa. Cada tarjeta abre su ficha técnica: función, bloques, flujo, protocolos y Open APIs. Los bloques y flujos son patrones de industria; los nombres de producto son los que Tecnotree comercializa.",
+      ["BSS · OSS · Integración", "14 soluciones", "clic para abrir ficha"])
+
+    + '<div class="toolbar">'
+      + '<button class="chip ' + (!S.sol?"on":"") + '" data-sol="">Todas <span class="c">' + SOLUTIONS.length + '</span></button>'
+      + layers.map(l => '<button class="chip ' + (S.sol===l?"on":"") + '" data-sol="' + l + '">' + l + ' <span class="c">' + SOLUTIONS.filter(x=>x.layer===l).length + '</span></button>').join("")
+      + '<span class="spacer" style="flex:1"></span>'
+      + '<span class="hint mono dim">clic en una tarjeta →</span>'
+    + '</div>'
+
+    + '<div class="grid g3">'
+      + list.map(s => '<div class="card" data-sol="' + s.id + '" style="cursor:pointer">'
+          + '<h3>' + esc(s.name) + '</h3>'
+          + '<div class="tagrow" style="margin:0 0 8px">' + conf(s.conf) + '<span class="pill mono">' + s.layer + '</span></div>'
+          + '<p>' + esc(s.role.length > 150 ? s.role.slice(0,150) + "…" : s.role) + '</p>'
+          + '<div class="foot">' + (s.apis||[]).slice(0,3).map(a=>'<span class="pill blue mono">'+a+'</span>').join("") + '</div>'
+        + '</div>').join("")
+    + '</div>'
+
+    + secHead("Tabla comparativa", "función · protocolos · APIs")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:180px">Solución</th><th style="width:70px">Capa</th><th>Protocolos principales</th><th style="width:150px">APIs TMF</th><th style="width:80px">Conf.</th></tr></thead><tbody>'
+      + SOLUTIONS.map(s => '<tr style="cursor:pointer" data-sol="' + s.id + '"><td><b>' + esc(s.name) + '</b></td><td><span class="pill">' + s.layer + '</span></td><td class="small">' + s.ifaces.map(esc).join(" · ") + '</td><td class="mono small">' + (s.apis||[]).join(" ") + '</td><td>' + conf(s.conf) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+
+    + '<div style="margin-top:16px">' + note("info", "<b>Cómo usar el mapa.</b> Las soluciones BSS son de Tecnotree con alta certeza. Las OSS (orquestación, activación, inventario) aparecen en su portafolio y en despliegues reales, pero el grado de producto versus proyecto varía: en varios operadores la capa OSS es de un tercero y Tecnotree solo expone TMF641/TMF640.") + '</div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: TM FORUM ---------- */
+const TABS = [
+  {id:"apis",  t:"Open APIs"},
+  {id:"core",  t:"TMF638 · 639 · 640"},
+  {id:"sid",   t:"Modelo SID"},
+  {id:"etom",  t:"eTOM y TAM"},
+];
+
+function apiRows(){
+  const q = S.apiQ.toLowerCase().trim();
+  const list = APIS.filter(a => (S.dom==="all" || a.d===S.dom) && (!q || (a.id+" "+a.n+" "+a.use+" "+a.sol.join(" ")).toLowerCase().includes(q)));
+  if(!list.length) return '<tr><td colspan="5" class="dim" style="padding:22px;text-align:center">Sin resultados para el filtro actual.</td></tr>';
+  return list.map(a => '<tr style="cursor:pointer" data-api="' + a.id + '">'
+    + '<td class="mono" style="color:#a8e6dc;white-space:nowrap"><b>' + a.id + '</b></td>'
+    + '<td><b style="font-weight:600">' + esc(a.n) + '</b><div class="dim small">' + esc(a.use) + '</div></td>'
+    + '<td><span class="pill">' + esc(a.d) + '</span></td>'
+    + '<td class="small">' + (a.sol||[]).map(x => { const s = solById(x); return s ? esc(s.name) : x; }).join(", ") + '</td>'
+    + '<td>' + conf(a.c) + '</td></tr>').join("");
+}
+
+function tabApis(){
+  const doms = ["all"].concat(Array.from(new Set(APIS.map(a=>a.d))));
+  return '<div class="toolbar">'
+    + doms.map(d => '<button class="chip ' + (S.dom===d?"on":"") + '" data-dom="' + d + '">' + (d==="all"?"Todas":d) + '</button>').join("")
+    + '<span style="flex:1"></span>'
+    + '<input type="search" id="apiq" placeholder="Filtrar por nombre, número o solución…" value="' + esc(S.apiQ) + '" style="max-width:300px">'
+    + '</div>'
+    + '<div class="tablewrap"><table><thead><tr><th style="width:90px">API</th><th>Nombre y uso</th><th style="width:110px">Dominio</th><th style="width:230px">Solución Tecnotree</th><th style="width:90px">Conf.</th></tr></thead><tbody id="apirows">' + apiRows() + '</tbody></table></div>'
+    + '<div class="grid g3" style="margin-top:16px">'
+      + '<div class="card kpi"><div class="v">' + APIS.length + '</div><div class="k">APIs mapeadas en este documento</div></div>'
+      + '<div class="card kpi"><div class="v">59</div><div class="k">Open APIs certificadas por Tecnotree (declarado)</div><div class="src">TM Forum Diamond</div></div>'
+      + '<div class="card kpi"><div class="v">9</div><div class="k">certificadas como implementación real</div><div class="src">primero del mercado según el proveedor</div></div>'
+    + '</div>'
+    + note("info", "<b>La numeración no es la versión.</b> TMF640 existe en v3 y v4 con recursos y estados distintos. En un contrato hay que fijar API + versión + perfil de conformidad, no solo el número. La tabla de TM Forum es la referencia viva; este mapa es una guía de arquitectura.")
+    ;
+}
+
+function tabCore(){
+  const card = (id, title, sub, color, items) => '<div class="card" style="border-color:' + color + '44">'
+    + '<div class="eyebrow" style="color:' + color + '">' + id + '</div>'
+    + '<h3>' + title + '</h3><p class="small dim">' + sub + '</p>'
+    + '<h4 class="t">Qué modela</h4><ul>' + items.model.map(x=>'<li>'+x+'</li>').join("") + '</ul>'
+    + '<h4 class="t">Operaciones clave</h4><pre class="seqpre">' + items.ops + '</pre>'
+    + '<h4 class="t">Cuándo se usa</h4><p class="small">' + items.when + '</p>'
+    + '<h4 class="t">Error típico</h4><p class="small" style="color:#e6c79a">' + items.miss + '</p>'
+    + '</div>';
+  return '<div class="grid g3">'
+    + card("TMF638","Service Inventory","Inventario de servicios", "#35d0ba", {
+        model:["Service (CFS y RFS) con serviceSpecification","Estados: feasibilityChecked, designed, reserved, inactive, active, terminated","serviceCharacteristic y serviceRelationship","supportingResource: enlace al recurso que lo hace posible"],
+        ops:"GET    /service?state=active\nPOST   /service\nPATCH  /service/{id}\nGET    /service/{id}\n(listen) serviceAttributeValueChangeEvent",
+        when:"Cuando el pedido ya se descompuso en servicios y hay que registrar qué se entregó. Es la fuente para soporte, assurance y para saber si el cliente tiene el servicio activo.",
+        miss:"Guardar el CFS y el RFS en la misma tabla sin distinción. El cliente ve el CFS; el RFS es interno y puede ser varios por CFS."})
+    + card("TMF639","Resource Inventory","Inventario de recursos", "#5aa9ff", {
+        model:["Resource físico y lógico: equipos, tarjetas, puertos, VLAN, IP, SIM, números","resourceSpecification y resourceCharacteristic (serial, IMEI, MAC)","resourceRelationship para topología y dependencias","place y relatedParty para ubicación y titularidad"],
+        ops:"GET    /resource?resourceType=Device\nPOST   /resource\nPATCH  /resource/{id}\nGET    /resource?place.id=...\n(listen) resourceCreateEvent",
+        when:"Al asignar o liberar un recurso, al reconciliar con la red y al analizar impacto de una caída. Es el inventario que sostiene la activación determinista.",
+        miss:"Convertirlo en un CMDB manual. Si no se alimenta por descubrimiento y por evento, en seis meses el 30% de los registros serán falsos."})
+    + card("TMF640","Service Activation & Configuration","Activación de servicio", "#f2b544", {
+        model:["ServiceActivation como tarea con id propio","Parámetros de configuración por servicio y por recurso","Estado de la tarea: acknowledged, inProgress, completed, failed","Relación con la orden de servicio que la originó"],
+        ops:"POST   /serviceActivation\nGET    /serviceActivation/{id}\nPATCH  /serviceActivation/{id}\n(callback) stateChangeEvent",
+        when:"Cuando hay que ejecutar algo en la red: alta, cambio de perfil, suspensión, baja. Normalmente la invoca el orquestador dentro de un flujo TMF641.",
+        miss:"Tratarla como síncrona. La activación real es asíncrona: 202 + polling o callback, con timeout y compensación."})
+    + '</div>'
+    + secHead("La cadena de inventario y activación", "quién escribe qué")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:170px">Paso</th><th style="width:150px">API</th><th>Quién la invoca</th><th>Qué cambia</th></tr></thead><tbody>'
+      + '<tr><td><b>1. Pedido comercial</b></td><td class="mono">TMF622</td><td>Canal / CRM</td><td>Crea el productOrder; aún no existe servicio.</td></tr>'
+      + '<tr><td><b>2. Orden de servicio</b></td><td class="mono">TMF641</td><td>Order Management</td><td>Descompone en CFS. El serviceOrder es el dueño del estado del fulfillment.</td></tr>'
+      + '<tr><td><b>3. Activación</b></td><td class="mono">TMF640</td><td>Service Order Management</td><td>Ejecuta la configuración; devuelve 202 y luego callback.</td></tr>'
+      + '<tr><td><b>4. Inventario de servicio</b></td><td class="mono">TMF638</td><td>Orquestador</td><td>Marca el service como active y guarda características reales.</td></tr>'
+      + '<tr><td><b>5. Inventario de recurso</b></td><td class="mono">TMF639</td><td>Orquestador / activación</td><td>Asigna serial, IP, VLAN, puerto; crea relaciones.</td></tr>'
+      + '<tr><td><b>6. Cierre</b></td><td class="mono">TMF622</td><td>Order Management</td><td>productOrder completed; se dispara el alta en billing.</td></tr>'
+    + '</tbody></table></div>'
+    + '<div style="margin-top:14px">' + note("", "<b>Regla de oro.</b> El inventario se actualiza cuando la activación <i>confirma</i>, nunca cuando se solicita. Si se escribe antes, el inventario describe intenciones y deja de servir para operar.") + '</div>';
+}
+
+function tabSid(){
+  const sel = S.sid ? SID.entities.find(e=>e.id===S.sid) : null;
+  const panel = sel
+    ? '<div class="card"><div class="eyebrow">' + esc(sel.abe) + '</div><h3>' + esc(sel.n) + '</h3><p>' + esc(sel.d) + '</p>'
+      + '<h4 class="t">Relaciones</h4><ul>' + SID.rels.filter(r=>r.f===sel.id||r.t===sel.id).map(r=>{
+          const o = SID.entities.find(e=>e.id===(r.f===sel.id?r.t:r.f));
+          return '<li>' + (r.f===sel.id?"→ ":"← ") + esc(o?o.n:r.t) + ' <span class="dim">' + esc(r.l) + '</span></li>';
+        }).join("") + '</ul></div>'
+    : '<div class="card"><div class="eyebrow">Cómo leerlo</div><h3>El SID separa lo que el negocio suele mezclar</h3>'
+      + '<p>Una persona (Party) no es un cliente hasta que juega ese rol. Un producto vendido (Product) no es un servicio de red (Service) ni un equipo (Resource). Cada salto cambia de sistema responsable y de API.</p>'
+      + '<ul style="padding-left:16px;font-size:12.5px;color:var(--muted)">'
+      + '<li><b style="color:#dbe6f2">Party → PartyRole → Customer</b>: evita duplicar la misma persona como cliente y como contacto.</li>'
+      + '<li><b style="color:#dbe6f2">Product → CFS → RFS → Resource</b>: cada nivel tiene su inventario y su API (637, 638, 639).</li>'
+      + '<li><b style="color:#dbe6f2">Device</b>: es un recurso físico identificado por serial o IMEI, no un atributo del cliente.</li>'
+      + '</ul></div>';
+
+  return '<div class="diagram">' + sidSVG() + '<div class="hintboard"><span>clic en una entidad para resaltar sus relaciones</span><span class="mono">' + SID.entities.length + ' entidades · ' + SID.rels.length + ' relaciones</span></div></div>'
+    + '<div class="grid g3" style="margin-top:14px">' + panel
+      + '<div class="card" style="border-color:rgba(53,208,186,.35)"><div class="eyebrow">Foco · Customer</div>'
+      + '<h3>El cliente no es una tabla</h3>'
+      + '<p>En SID, Customer es un PartyRole: la misma organización puede ser cliente, proveedor y partner a la vez. Tecnotree cubre esta capa en CRM y billing; la clave es que el identificador sea el mismo en todos los dominios.</p>'
+      + '<div class="tagrow">' + conf("A") + '<span class="pill blue mono">TMF629</span><span class="pill blue mono">TMF632</span><span class="pill blue mono">TMF669</span></div></div>'
+      + '<div class="card" style="border-color:rgba(90,169,255,.35)"><div class="eyebrow">Foco · Device</div>'
+      + '<h3>El dispositivo pertenece al inventario</h3>'
+      + '<p>Un ONT, un router o un terminal se modela como recurso físico con especificación (marca, modelo) y características (serial, IMEI, MAC). Se asocia al cliente por <b>ResourceRole</b> o por el servicio que lo usa, no por un campo de texto en el CRM.</p>'
+      + '<div class="tagrow">' + conf("M") + '<span class="pill blue mono">TMF639</span><span class="pill blue mono">TMF768</span></div></div>'
+    + '</div>'
+    + secHead("Relaciones del modelo", "cardinalidad orientativa")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:220px">Origen</th><th style="width:110px">Relación</th><th style="width:220px">Destino</th><th>Lectura de arquitectura</th></tr></thead><tbody>'
+      + SID.rels.map(r => {
+          const a = SID.entities.find(e=>e.id===r.f), b = SID.entities.find(e=>e.id===r.t);
+          const sem = {
+            "posee":"Agrupa productos y cargos bajo una relación comercial.",
+            "se factura en":"La cuenta de cliente se descompone en cuentas de facturación por moneda o ciclo.",
+            "emite":"Una factura agrega cargos de varios productos.",
+            "instancia":"El catálogo define; el inventario instancia.",
+            "suscribe":"El cliente adquiere un producto concreto con fecha y estado.",
+            "se realiza con":"El producto se entrega mediante uno o más CFS.",
+            "se apoya en":"Un CFS requiere varios RFS para funcionar.",
+            "usa":"El RFS consume recursos concretos.",
+            "tipo de":"Device especializa Resource con atributos físicos.",
+            "es titular de":"El rol del cliente sobre un recurso, no el recurso mismo.",
+            "rola sobre":"El ResourceRole conecta party y recurso.",
+            "mide":"El uso se registra contra el servicio.",
+            "se cobra en":"El uso tarificado termina en un cargo de factura.",
+            "define":"La especificación da forma a las instancias.",
+            "origina":"El pedido es el hecho que crea o cambia el producto.",
+            "juega rol":"La party adquiere el rol; no se duplica.",
+            "es un":"Customer es una especialización de PartyRole."
+          }[r.l] || "";
+          return '<tr><td><b>' + esc(a?a.n:"") + '</b></td><td class="mono small" style="color:#9ce8dc">' + esc(r.l) + '</td><td><b>' + esc(b?b.n:"") + '</b></td><td class="small">' + esc(sem) + '</td></tr>';
+        }).join("")
+    + '</tbody></table></div>'
+    + '<div style="margin-top:14px">' + note("info", "<b>Dónde encaja Tecnotree.</b> Cubre con producto propio la parte izquierda del modelo (Party, Customer, cuenta, producto, precio y factura). Service y Resource viven en OSS o en su módulo de inventario; el punto de unión son TMF637/638/639. Si esa frontera no se define, aparecen dos verdades sobre el mismo servicio.") + '</div>';
+}
+
+function tabEtom(){
+  return '<div class="tablewrap"><table><thead><tr><th style="width:330px">Proceso eTOM (nivel 2)</th><th style="width:100px">Cobertura</th><th>Lectura</th><th style="width:90px">Capa</th></tr></thead><tbody>'
+    + ETOM.map(e => '<tr><td><b>' + esc(e.p) + '</b></td><td>'
+      + '<span class="pill ' + (e.c==="Alta"?"acc":e.c==="Media"?"":"blue") + '">' + e.c + '</span></td>'
+      + '<td>' + esc(e.d) + '</td><td><span class="pill mono">' + e.n + '</span></td></tr>').join("")
+    + '</tbody></table></div>'
+    + '<div class="grid g2" style="margin-top:16px">'
+      + '<div class="card"><h3>eTOM en una frase</h3><p>Es el mapa de procesos del operador. Sirve para responder una pregunta muy concreta: ¿qué proceso de mi operación queda cubierto por el producto y cuál sigue siendo mío? Tecnotree se concentra en la vertical de cliente y de ingresos (1.x y 4.x); la vertical de servicio y recurso (2.x y 3.x) es donde aparece el OSS.</p><div class="foot">' + conf("A") + '<span class="pill">Business Process Framework</span></div></div>'
+      + '<div class="card"><h3>TAM y ODA</h3><p>TAM traduce eTOM a aplicaciones; ODA lo traduce a componentes desplegables con Open APIs. Tecnotree declara alineación ODA y certificación de APIs, lo que permite comprar por componente en lugar de por suite. En la práctica, el grado de modularidad depende de cómo se haya vendido el proyecto.</p><div class="foot">' + conf("M") + '<span class="pill">ODA</span><span class="pill">TAM</span></div></div>'
+    + '</div>';
+}
+
+function tabBody(){
+  if(S.tab==="core") return tabCore();
+  if(S.tab==="sid")  return tabSid();
+  if(S.tab==="etom") return tabEtom();
+  return tabApis();
+}
+
+function viewTmforum(){
+  return '<section class="view">'
+    + pageHead("03 · Alineación TM Forum", "El idioma común",
+      "Tecnotree construye su discurso sobre tres piezas de TM Forum: las Open APIs (contratos), el SID (modelo de información) y eTOM/ODA (procesos y componentes). Aquí se traducen a decisiones de arquitectura.",
+      ["59 Open APIs certificadas", "Certificación Diamond", "Primer caso real certificado"])
+
+    + '<div class="toolbar">'
+      + TABS.map(t => '<button class="chip ' + (S.tab===t.id?"on":"") + '" data-tab="' + t.id + '">' + t.t + '</button>').join("")
+    + '</div>'
+    + '<div id="tabbody">' + tabBody() + '</div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: ARQUITECTURA ---------- */
+function viewArch(){
+  return '<section class="view">'
+    + pageHead("04 · Arquitectura y conectividad", "Dónde se tocan las piezas",
+      "Vista por capas con los puntos de integración reales. El diagrama es interactivo: cada bloque abre su ficha con protocolos y APIs. La tabla inferior es la que se lleva a una sesión de diseño.",
+      [INTEGRATIONS.length + " interfaces mapeadas", "6 capas", "clic en los bloques"])
+
+    + '<div class="diagram">' + archSVG()
+      + '<div class="hintboard"><span>↓ order-to-cash · ↑ eventos y consumo</span><span class="mono">BSS ↔ OSS ↔ red</span></div>'
+    + '</div>'
+
+    + '<div class="grid g4" style="margin-top:16px">'
+      + '<div class="card kpi"><div class="v">6</div><div class="k">capas de arquitectura</div></div>'
+      + '<div class="card kpi"><div class="v">3</div><div class="k">rutas críticas de integración</div><div class="src">pedido · activación · charging</div></div>'
+      + '<div class="card kpi"><div class="v">2</div><div class="k">sistemas de registro en juego</div><div class="src">BSS y OSS</div></div>'
+      + '<div class="card kpi"><div class="v">1</div><div class="k">regla: un dueño por dato</div></div>'
+    + '</div>'
+
+    + secHead("Puntos de integración", "origen → destino · protocolo · dato")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:170px">Origen</th><th style="width:180px">Destino</th><th style="width:200px">Protocolo</th><th>Dato intercambiado</th><th style="width:80px">Criticidad</th><th style="width:70px">Conf.</th></tr></thead><tbody>'
+      + INTEGRATIONS.map(i => '<tr><td><b>' + esc(i.f) + '</b></td><td>' + esc(i.t) + '</td><td class="mono small" style="color:#a8c4dc">' + esc(i.p) + '</td><td class="small">' + esc(i.d) + '</td>'
+        + '<td><span class="pill ' + (i.k==="Crítica"?"blue":"") + '">' + i.k + '</span></td><td>' + conf(i.c) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+
+    + secHead("Presupuestos no funcionales", "objetivos de diseño, no especificación del producto")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:220px">Interacción</th><th style="width:150px">Objetivo</th><th>Por qué importa</th></tr></thead><tbody>'
+      + '<tr><td><b>Gy / Nchf (charging)</b></td><td class="mono">p99 &lt; 50 ms</td><td>Está en la ruta de la sesión de datos; la latencia se percibe como lentitud de navegación.</td></tr>'
+      + '<tr><td><b>API Gateway (consulta)</b></td><td class="mono">p95 &lt; 150 ms</td><td>El autoservicio y el call center dependen de la respuesta percibida.</td></tr>'
+      + '<tr><td><b>Product order (creación)</b></td><td class="mono">p95 &lt; 800 ms</td><td>El canal no debe bloquear al vendedor; la validación pesada va asíncrona.</td></tr>'
+      + '<tr><td><b>Activación de fibra</b></td><td class="mono">&lt; 5 min</td><td>Compromiso comercial típico; incluye reintentos y verificación.</td></tr>'
+      + '<tr><td><b>Cierre de facturación</b></td><td class="mono">ventana &lt; 6 h</td><td>Condiciona la fecha de emisión y la atención al cliente.</td></tr>'
+      + '<tr><td><b>Consulta de inventario</b></td><td class="mono">p95 &lt; 300 ms</td><td>Se usa en cada llamada de soporte y en la validación de pedidos.</td></tr>'
+    + '</tbody></table></div>'
+    + '<p class="sub" style="margin-top:8px">Valores orientativos de industria para dimensionar conversaciones; no son cifras publicadas por Tecnotree. ' + conf("B") + '</p>'
+
+    + secHead("Zonas de despliegue", "cómo se separa el tráfico")
+    + '<div class="grid g2">'
+      + '<div class="card"><h3>Borde y canales</h3><p>CDN y WAF delante del portal y la app. El API Gateway vive en DMZ, con OAuth2 y cuotas. Ningún canal llama directamente a un microservicio interno.</p><div class="tagrow"><span class="pill mono">WAF</span><span class="pill mono">API GW</span><span class="pill mono">OAuth2</span></div></div>'
+      + '<div class="card"><h3>Dominio BSS</h3><p>Clúster Kubernetes con servicios por dominio (cliente, catálogo, pedido, charging, billing). Bases de datos por dominio; sin acceso cruzado directo. Eventos por Kafka.</p><div class="tagrow"><span class="pill mono">K8s</span><span class="pill mono">Kafka</span><span class="pill mono">PostgreSQL</span></div></div>'
+      + '<div class="card"><h3>Dominio OSS y red</h3><p>Zona separada con acceso restringido a elementos de red. Los adaptadores son los únicos que hablan NETCONF, SNMP o CLI. Credenciales en bóveda, rotación obligatoria.</p><div class="tagrow"><span class="pill mono">Vault</span><span class="pill mono">Bastión</span><span class="pill mono">NETCONF</span></div></div>'
+      + '<div class="card"><h3>Datos y analítica</h3><p>Data lake alimentado por eventos, separado del transaccional. La analítica nunca escribe en el core; devuelve decisiones por API o por evento.</p><div class="tagrow"><span class="pill mono">Lake</span><span class="pill mono">Kafka</span><span class="pill mono">BI</span></div></div>'
+    + '</div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: ESCENARIOS ---------- */
+function scnBody(){
+  const sc = SCENARIOS[S.scn];
+  const total = sc.steps.length;
+  const cur = S.step >= 0 && S.step < total ? sc.steps[S.step] : null;
+  return '<div class="seq">'
+    + '<div class="ctrl">'
+      + '<button class="chip" data-act="prev" aria-label="Anterior">◀</button>'
+      + '<button class="chip ' + (S.playing?"on":"") + '" data-act="play">' + (S.playing?"❚❚ Pausar":"▶ Reproducir") + '</button>'
+      + '<button class="chip" data-act="next" aria-label="Siguiente">▶</button>'
+      + '<button class="chip" data-act="reset">↺ Reiniciar</button>'
+      + '<span class="mono dim small" style="margin-left:6px">paso <b style="color:#dbe6f2">' + (S.step<0?0:S.step+1) + '</b> / ' + total + '</span>'
+    + '</div>'
+    + '<div class="actors" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))">'
+      + sc.actors.map(a => '<div class="a">' + esc(a) + '</div>').join("")
+    + '</div>'
+    + '<div>' + sc.steps.map((st,i) =>
+        '<div class="step ' + (i===S.step?"on":"") + '" data-step="' + i + '">'
+        + '<div class="idx">' + String(i+1).padStart(2,"0") + '</div>'
+        + '<div class="body"><div class="flow"><span class="from">' + esc(st.f) + '</span><span class="arrow">──▶</span><span class="to">' + esc(st.t) + '</span><span class="api">' + esc(st.api) + ' · ' + esc(st.m) + '</span></div>'
+        + '<div class="stnote">' + esc(st.d) + '</div></div></div>').join("")
+    + '</div>'
+    + (cur ? '<div class="card" style="margin-top:14px;border-color:rgba(53,208,186,.35)"><div class="eyebrow">Paso ' + (S.step+1) + ' · ' + esc(cur.api) + '</div><p style="margin-bottom:6px">' + esc(cur.note) + '</p><p class="small dim" style="margin:0">Datos: ' + esc(cur.d) + '</p></div>' : '')
+    + '</div>';
+}
+
+function viewScenarios(){
+  const sc = SCENARIOS[S.scn];
+  return '<section class="view">'
+    + pageHead("05 · Escenarios de API", "La arquitectura, paso a paso",
+      "Cuatro integraciones que cubren el ciclo completo: alta, cambio, consumo en tiempo real y fallo. Cada paso indica quién llama, con qué API y qué datos viajan. Son patrones de industria, no flujos documentados de un cliente concreto.",
+      ["4 escenarios", "secuencia reproducible", "payload de ejemplo"])
+
+    + '<div class="toolbar">'
+      + SCENARIOS.map((x,i) => '<button class="chip ' + (S.scn===i?"on":"") + '" data-scn="' + i + '">' + (i+1) + ' · ' + esc(x.n) + '</button>').join("")
+    + '</div>'
+    + '<div class="split">'
+      + '<div>'
+        + '<div class="card" style="margin-bottom:14px"><div class="tagrow">' + conf(sc.c) + sc.apis.map(a=>'<span class="pill blue mono">'+a+'</span>').join("") + '</div><p style="margin:10px 0 0">' + esc(sc.ctx) + '</p></div>'
+        + '<div id="scnbody">' + scnBody() + '</div>'
+      + '</div>'
+      + '<div>'
+        + '<div class="card"><h3>Payload de referencia</h3><p class="small dim">Ejemplo ilustrativo, no un contrato real de Tecnotree.</p><pre class="seqpre">' + esc(sc.sample) + '</pre></div>'
+        + '<div class="card" style="margin-top:14px"><h3>Qué mirar en una demo</h3><ul style="padding-left:16px;font-size:12.5px;color:var(--muted)">'
+          + '<li>¿La activación es asíncrona y tiene callback?</li>'
+          + '<li>¿Qué pasa si el paso 4 falla? ¿Hay compensación?</li>'
+          + '<li>¿El inventario se actualiza al confirmar o al solicitar?</li>'
+          + '<li>¿El pedido se puede reanudar sin recrearlo?</li>'
+          + '<li>¿Quién factura si el servicio quedó a medias?</li>'
+        + '</ul></div>'
+      + '</div>'
+    + '</div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: IMPLEMENTACIÓN ---------- */
+function viewImpl(){
+  const done = LS.get("check", []);
+  return '<section class="view">'
+    + pageHead("06 · Consideraciones de implementación", "Lo que decide el éxito",
+      "Los proyectos BSS no fallan por el producto sino por la frontera entre sistemas, la migración de datos y la calidad de la integración. Esta sección concentra los riesgos y el trabajo previo.",
+      ["10 riesgos", "12 verificaciones", "4 fases"])
+
+    + secHead("Riesgos comunes", "impacto · probabilidad · mitigación")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:230px">Riesgo</th><th style="width:85px">Impacto</th><th style="width:95px">Prob.</th><th>Mitigación</th><th style="width:70px">Conf.</th></tr></thead><tbody>'
+      + RISKS.map(r => '<tr><td><b>' + esc(r.r) + '</b></td>'
+        + '<td><span class="pill ' + (r.i==="Crítico"?"blue":r.i==="Alto"?"":"") + '">' + r.i + '</span></td>'
+        + '<td><span class="pill">' + r.p + '</span></td><td class="small">' + esc(r.m) + '</td><td>' + conf(r.c) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+
+    + secHead("Checklist de integración", "marque lo que ya está resuelto")
+    + '<div class="grid g2">'
+      + '<div>' + CHECKLIST.slice(0,6).map((c,i) => '<label class="check ' + (done.includes(i)?"done":"") + '"><input type="checkbox" data-check="' + i + '" ' + (done.includes(i)?"checked":"") + '><span><b>' + esc(c.g) + '</b>' + esc(c.t) + '</span></label>').join("") + '</div>'
+      + '<div>' + CHECKLIST.slice(6).map((c,i) => { const k=i+6; return '<label class="check ' + (done.includes(k)?"done":"") + '"><input type="checkbox" data-check="' + k + '" ' + (done.includes(k)?"checked":"") + '><span><b>' + esc(c.g) + '</b>' + esc(c.t) + '</span></label>'; }).join("") + '</div>'
+    + '</div>'
+
+    + secHead("Hoja de ruta por fases", "secuencia recomendada")
+    + '<div class="road">'
+      + ROADMAP.map(p => '<div class="phase" style="--c:' + p.c + '"><div class="ph">' + esc(p.ph) + '</div><h4>' + esc(p.t) + '</h4><ul>' + p.it.map(x=>'<li>'+esc(x)+'</li>').join("") + '</ul></div>').join("")
+    + '</div>'
+
+    + secHead("Antipatrones", "lo que hay que evitar")
+    + '<div class="grid g2">'
+      + '<div class="card"><h3>“El CRM es el inventario”</h3><p>Se guarda el serial del equipo en una nota del cliente. Resultado: no hay trazabilidad, ni reconciliación, ni análisis de impacto.</p></div>'
+      + '<div class="card"><h3>“Activamos síncrono”</h3><p>El canal espera la respuesta del OLT. Un timeout de 30 s se convierte en un pedido perdido y en un cliente sin servicio.</p></div>'
+      + '<div class="card"><h3>“Facturamos al pedir”</h3><p>El cliente paga un servicio que aún no tiene. La primera factura es también la primera reclamación.</p></div>'
+      + '<div class="card"><h3>“Un solo bus lo resuelve todo”</h3><p>Se mete el flujo transaccional en el bus sin esquemas ni idempotencia. El bus se convierte en el punto único de fallo.</p></div>'
+    + '</div>'
+
+    + secHead("Requisitos técnicos mínimos", "antes de firmar")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:220px">Requisito</th><th>Qué exigir</th></tr></thead><tbody>'
+      + '<tr><td><b>API Gateway</b></td><td>OAuth2/OIDC, scopes por API, rate limiting, versionado y trazas con correlation-id.</td></tr>'
+      + '<tr><td><b>Bus de eventos</b></td><td>Kafka o equivalente, esquemas versionados, política de reintentos y dead-letter queue.</td></tr>'
+      + '<tr><td><b>Idempotencia</b></td><td>Clave de idempotencia en pedidos, activaciones y eventos de uso; obligatoria.</td></tr>'
+      + '<tr><td><b>Entornos</b></td><td>Simuladores de red y datos sintéticos para probar activación sin tocar producción.</td></tr>'
+      + '<tr><td><b>Observabilidad</b></td><td>Trazas distribuidas, tablero de jeopardy, alertas de CDR descuadrado y de pedidos atascados.</td></tr>'
+      + '<tr><td><b>Conformidad</b></td><td>Certificado TM Forum por API y versión, no una declaración genérica de la suite.</td></tr>'
+    + '</tbody></table></div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: FUENTES ---------- */
+function viewSources(){
+  return '<section class="view">'
+    + pageHead("07 · Fuentes y nivel de confianza", "Qué se verificó y qué no",
+      "La precisión importa más que la extensión. Cada fuente declara para qué se usó y con qué confianza; lo que quedó abierto está listado como pendiente de verificación.",
+      ["12 fuentes", "3 niveles de confianza", "consulta a dic-2026"])
+
+    + '<div class="grid g3" style="margin-bottom:20px">'
+      + '<div class="card"><div class="eyebrow" style="color:var(--acc)">Alta</div><h3>Fuente oficial o normativa</h3><p>Sitio de Tecnotree, investor relations, TM Forum (Open API Table, SID, eTOM, conformance). Se puede citar en una propuesta.</p></div>'
+      + '<div class="card"><div class="eyebrow" style="color:var(--warn)">Media</div><h3>Fuente secundaria</h3><p>Prensa, analistas, brochures históricos, resúmenes del proveedor. Sirve para contexto; verificar antes de comprometer cifras.</p></div>'
+      + '<div class="card"><div class="eyebrow" style="color:var(--bad)">Baja</div><h3>Patrón de industria</h3><p>Flujos, protocolos y arquitecturas inferidos de la práctica BSS/OSS. Útil para diseñar, no para afirmar cómo lo hace un cliente concreto.</p></div>'
+    + '</div>'
+
+    + '<div class="tablewrap"><table><thead><tr><th style="width:250px">Fuente</th><th>Uso en este documento</th><th style="width:110px">Consultada</th><th style="width:90px">Confianza</th></tr></thead><tbody>'
+      + SOURCES.map(s => '<tr><td><b>' + esc(s.n) + '</b><div class="dim small mono">' + esc(s.u) + '</div></td><td class="small">' + esc(s.use) + '</td><td class="mono small">' + esc(s.f) + '</td><td>' + conf(s.c) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+
+    + secHead("Pendiente de verificar", "lo que no se pudo confirmar")
+    + '<div class="tablewrap"><table><thead><tr><th style="width:300px">Dato</th><th>Cómo confirmarlo</th></tr></thead><tbody>'
+      + [
+        ["Lista completa de clientes por región y país", "Solicitar referencia comercial al proveedor; contrastar con comunicados oficiales de cada operador."],
+        ["Alcance real de inventario y topología (TMF639)", "Demo guiada sobre un despliegue existente; preguntar por descubrimiento y reconciliación."],
+        ["Cobertura de activación multi-vendor", "Pedir la lista de adaptadores certificados y un caso con el vendor de red del cliente."],
+        ["Las 59 APIs certificadas y su versión", "Descargar el certificado de conformidad de TM Forum por producto."],
+        ["Cifras de suscriptores, patentes y países", "Informe anual y comunicación oficial; no usar el dato de marketing en un business case."],
+        ["Presencia legal en Colombia", "Consulta en cámara de comercio y registro mercantil; el proveedor puede operar vía partner."],
+        ["Estado societario de competidores (p. ej. NEC/CSG)", "Comunicado oficial de la operación; la prensa de 2026 debe confirmarse."],
+      ].map(x => '<tr><td><b>' + esc(x[0]) + '</b></td><td class="small">' + esc(x[1]) + '</td></tr>').join("")
+    + '</tbody></table></div>'
+
+    + secHead("Método", "cómo se construyó")
+    + '<div class="grid g2">'
+      + '<div class="card"><h3>Qué se hizo</h3><p>Se partió del portafolio público, se cruzó con comunicados de bolsa y con la documentación de TM Forum. Los flujos y protocolos se completaron con patrones de industria, marcados explícitamente como tales.</p></div>'
+      + '<div class="card"><h3>Qué no se hizo</h3><p>No se inventaron clientes, proyectos ni cifras. No se atribuyó a Tecnotree un módulo que no esté en su portafolio público. No se usó información confidencial.</p></div>'
+    + '</div>'
+    + '<div style="margin-top:14px">' + note("warn", "<b>Antes de una propuesta económica:</b> sustituir toda etiqueta Media o Baja por evidencia del proveedor (certificado, referencia, demo). Una cifra de marketing en un business case es un riesgo contractual.") + '</div>'
+    + '</section>';
+}
+
+/* ---------- VISTA: GLOSARIO ---------- */
+function viewGlossary(){
+  return '<section class="view">'
+    + pageHead("08 · Glosario técnico", "El vocabulario mínimo",
+      "Términos que aparecen en una conversación de arquitectura BSS/OSS. Sirven para alinear a lectores ejecutivos sin perder precisión técnica.",
+      [GLOSSARY.length + " términos"])
+    + '<div class="toolbar"><input type="search" id="gq" placeholder="Buscar término…" style="max-width:320px"></div>'
+    + '<div class="grid g2" id="glist">'
+      + GLOSSARY.map(g => '<div class="card gterm"><h3>' + esc(g.t) + '</h3><p>' + esc(g.d) + '</p></div>').join("")
+    + '</div>'
+    + '</section>';
+}
+
+/* ============================================================
+   ROUTER Y EVENTOS
+   ============================================================ */
+const VIEWS = {
+  resumen: viewResumen,
+  corporate: viewCorporate,
+  solutions: viewSolutions,
+  tmforum: viewTmforum,
+  arch: viewArch,
+  scenarios: viewScenarios,
+  impl: viewImpl,
+  sources: viewSources,
+  glossary: viewGlossary,
+};
+
+function setRoute(id){
+  S.route = VIEWS[id] ? id : "resumen";
+  location.hash = "#/" + S.route;
+  render();
+  const side = $("#side"); if(side) side.classList.remove("open");
+  const sc = $("#scrim"); if(sc) sc.classList.remove("on");
+}
+
+function render(){
+  const v = $("#view");
+  if(!v) return;
+  v.innerHTML = VIEWS[S.route]();
+  renderNav();
+  document.title = "TecnoTREE · " + (SECTIONS.find(s=>s.id===S.route)||{t:"Consola"}).t;
+  window.scrollTo(0,0);
+}
+
+function rerenderTab(){
+  const tb = $("#tabbody");
+  if(tb) tb.innerHTML = tabBody();
+  $$("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
+}
+
+/* ---------- búsqueda global ---------- */
+function buildIndex(){
+  const ix = [];
+  SECTIONS.forEach(s => ix.push({tag:"Sección", t:s.t, s:"ir a la sección", go:()=>setRoute(s.id)}));
+  SOLUTIONS.forEach(x => ix.push({tag:"Solución", t:x.name, s:x.layer + " · " + x.tag, go:()=>{ setRoute("solutions"); setTimeout(()=>solDrawer(x.id),40); }}));
+  APIS.forEach(x => ix.push({tag:"API", t:x.id + " · " + x.n, s:x.use, go:()=>{ S.tab="apis"; setRoute("tmforum"); setTimeout(()=>apiDrawer(x.id),40); }}));
+  SID.entities.forEach(x => ix.push({tag:"SID", t:x.n, s:x.abe, go:()=>{ S.tab="sid"; setRoute("tmforum"); setTimeout(()=>sidDrawer(x.id),40); }}));
+  SCENARIOS.forEach((x,i) => ix.push({tag:"Escenario", t:x.n, s:"secuencia de integración", go:()=>{ S.scn=i; S.step=-1; setRoute("scenarios"); }}));
+  GLOSSARY.forEach(x => ix.push({tag:"Glosario", t:x.t, s:x.d, go:()=>setRoute("glossary")}));
+  INTEGRATIONS.forEach(x => ix.push({tag:"Interfaz", t:x.f + " → " + x.t, s:x.p + " · " + x.d, go:()=>setRoute("arch")}));
+  return ix;
+}
+const INDEX = buildIndex();
+
+let sel = 0, hits = [];
+function runSearch(q){
+  const s = q.toLowerCase().trim();
+  if(!s){ hits = INDEX.slice(0,8); }
+  else {
+    hits = INDEX.map(x => {
+      const hay = (x.t + " " + x.s + " " + x.tag).toLowerCase();
+      let sc = -1;
+      if(x.t.toLowerCase().startsWith(s)) sc = 0;
+      else if(x.t.toLowerCase().includes(s)) sc = 1;
+      else if(hay.includes(s)) sc = 2;
+      return {x, sc};
+    }).filter(r => r.sc >= 0).sort((a,b)=>a.sc-b.sc).slice(0,24).map(r=>r.x);
+  }
+  sel = 0;
+  drawResults();
+}
+function drawResults(){
+  const box = $("#results");
+  if(!hits.length){ box.innerHTML = '<div style="padding:22px;text-align:center" class="dim">Sin resultados.</div>'; return; }
+  box.innerHTML = hits.map((h,i) => '<div class="result ' + (i===sel?"sel":"") + '" data-res="' + i + '">'
+    + '<span class="tag">' + h.tag + '</span><div class="txt"><b>' + esc(h.t) + '</b><span>' + esc(h.s) + '</span></div></div>').join("");
+}
+function openSearch(){
+  $("#overlay").classList.add("on");
+  $("#overlay").setAttribute("aria-hidden","false");
+  const q = $("#q"); q.value = ""; runSearch(""); q.focus();
+}
+function closeSearch(){
+  $("#overlay").classList.remove("on");
+  $("#overlay").setAttribute("aria-hidden","true");
+}
+function pickResult(i){
+  const h = hits[i]; if(!h) return;
+  closeSearch(); h.go();
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click", e => {
+  const close = e.target.closest("[data-close]");
+  if(close){ closeDrawer(); return; }
+
+  const res = e.target.closest("[data-res]");
+  if(res){ pickResult(Number(res.dataset.res)); return; }
+
+  const go = e.target.closest("[data-go]");
+  if(go){ e.preventDefault(); setRoute(go.dataset.go); return; }
+
+  const tab = e.target.closest("[data-tab]");
+  if(tab){ S.tab = tab.dataset.tab; rerenderTab(); return; }
+
+  const dom = e.target.closest("[data-dom]");
+  if(dom){ S.dom = dom.dataset.dom; rerenderTab(); return; }
+
+  const api = e.target.closest("[data-api]");
+  if(api){ apiDrawer(api.dataset.api); return; }
+
+  const node = e.target.closest("[data-node]");
+  if(node){
+    S.node = node.dataset.node;
+    if(S.route === "arch"){ render(); }
+    nodeDrawer(node.dataset.node);
+    return;
+  }
+
+  const sid = e.target.closest("[data-sid]");
+  if(sid){
+    S.sid = sid.dataset.sid;
+    rerenderTab();
+    sidDrawer(sid.dataset.sid);
+    return;
+  }
+
+  const scn = e.target.closest("[data-scn]");
+  if(scn){
+    S.scn = Number(scn.dataset.scn); S.step = -1; stopPlay();
+    render(); return;
+  }
+
+  const step = e.target.closest("[data-step]");
+  if(step){
+    S.step = Number(step.dataset.step); stopPlay();
+    const b = $("#scnbody"); if(b) b.innerHTML = scnBody();
+    return;
+  }
+
+  const act = e.target.closest("[data-act]");
+  if(act){
+    const sc = SCENARIOS[S.scn];
+    const a = act.dataset.act;
+    if(a === "play"){
+      if(S.playing){ stopPlay(); }
+      else {
+        S.playing = true;
+        if(S.step >= sc.steps.length-1) S.step = -1;
+        const tick = () => {
+          if(S.step < sc.steps.length-1){ S.step++; const b=$("#scnbody"); if(b) b.innerHTML = scnBody(); }
+          else { stopPlay(); }
+        };
+        tick();
+        S.timer = setInterval(tick, 1800);
+      }
+      const b = $("#scnbody"); if(b) b.innerHTML = scnBody();
+    }
+    if(a === "next"){ stopPlay(); S.step = Math.min(S.step+1, sc.steps.length-1); const b=$("#scnbody"); if(b) b.innerHTML = scnBody(); }
+    if(a === "prev"){ stopPlay(); S.step = Math.max(S.step-1, -1); const b=$("#scnbody"); if(b) b.innerHTML = scnBody(); }
+    if(a === "reset"){ stopPlay(); S.step = -1; const b=$("#scnbody"); if(b) b.innerHTML = scnBody(); }
+    return;
+  }
+
+  const sol = e.target.closest("[data-sol]");
+  if(sol){
+    const v = sol.dataset.sol;
+    if(!v){ S.sol = null; render(); return; }
+    if(SOLUTIONS.some(x => x.id === v)){ solDrawer(v); return; }
+    S.sol = (S.sol === v) ? null : v;
+    render(); return;
+  }
+});
+
+function stopPlay(){
+  S.playing = false;
+  if(S.timer){ clearInterval(S.timer); S.timer = null; }
+}
+
+document.addEventListener("input", e => {
+  if(e.target.id === "apiq"){
+    S.apiQ = e.target.value;
+    const tb = $("#apirows"); if(tb) tb.innerHTML = apiRows();
+  }
+  if(e.target.id === "gq"){
+    const q = e.target.value.toLowerCase().trim();
+    $$(".gterm").forEach(c => { c.style.display = (!q || c.textContent.toLowerCase().includes(q)) ? "" : "none"; });
+  }
+  if(e.target.id === "q"){ runSearch(e.target.value); }
+});
+
+document.addEventListener("change", e => {
+  const cb = e.target.closest("[data-check]");
+  if(cb){
+    const i = Number(cb.dataset.check);
+    const done = LS.get("check", []);
+    const idx = done.indexOf(i);
+    if(cb.checked && idx < 0) done.push(i);
+    if(!cb.checked && idx >= 0) done.splice(idx,1);
+    LS.set("check", done);
+    const label = cb.closest(".check");
+    if(label) label.classList.toggle("done", cb.checked);
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    if($("#overlay").classList.contains("on")) closeSearch();
+    else if(S.drawerOpen) closeDrawer();
+    return;
+  }
+  if(e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+    e.preventDefault(); openSearch(); return;
+  }
+  if($("#overlay").classList.contains("on")){
+    if(e.key === "ArrowDown"){ e.preventDefault(); sel = Math.min(sel+1, hits.length-1); drawResults(); }
+    if(e.key === "ArrowUp"){ e.preventDefault(); sel = Math.max(sel-1, 0); drawResults(); }
+    if(e.key === "Enter"){ e.preventDefault(); pickResult(sel); }
+  }
+});
+
+function parseRoute(){
+  const seg = location.hash.replace(/^#\/?/, "").split("/");
+  const id = seg[0], sub = seg[1];
+  if(VIEWS[id]) S.route = id;
+  if(S.route === "tmforum" && sub && TABS.some(t => t.id === sub)) S.tab = sub;
+}
+
+window.addEventListener("hashchange", () => {
+  const before = S.route + "/" + S.tab;
+  parseRoute();
+  if(VIEWS[S.route] && (S.route + "/" + S.tab) !== before){ render(); }
+});
+
+/* ---------- init ---------- */
+(function init(){
+  parseRoute();
+
+  $("#menuBtn").addEventListener("click", () => {
+    $("#side").classList.toggle("open");
+    $("#scrim").classList.toggle("on");
+  });
+  $("#scrim").addEventListener("click", () => {
+    $("#side").classList.remove("open");
+    $("#scrim").classList.remove("on");
+  });
+  $("#searchBtn").addEventListener("click", openSearch);
+  $("#printBtn").addEventListener("click", () => window.print());
+  $("#overlay").addEventListener("click", e => { if(e.target.id === "overlay") closeSearch(); });
+
+  render();
+})();
+
+console.log("%cTecnoTREE · Architecture Console", "color:#35d0ba;font-weight:700", "v" + META.version + " · " + META.fecha);
+</script>
+</body>
+</html>
