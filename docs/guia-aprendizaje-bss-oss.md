@@ -1,8 +1,8 @@
 # Guía de aprendizaje: del repositorio a los dominios BSS/OSS
 
 **Repositorio analizado:** <https://github.com/MrCastilloF/tecnotree-architecture-console>
-**Estado analizado:** rama `main`, commit `dab1cf9` · 10 de diciembre de 2026.
-Los archivos descritos a continuación están en ese commit; esta guía se añade en un commit posterior sobre la misma rama.
+**Estado base analizado:** `dab1cf9` · **Estado publicado con esta guía:** `4e91e96` · 10 de diciembre de 2026.
+Entre ambos commits solo se ajustó `README.md` para enlazar esta guía; `index.html`, `academia.html` y `docs/diagramas-mermaid.md` no cambiaron.
 
 ---
 
@@ -14,7 +14,7 @@ Los archivos descritos a continuación están en ese commit; esta guía se añad
 |---|---|
 | `git rev-parse HEAD` vs `origin/main` | Idénticos: `dab1cf9c328ed9c7dadecd40cd8d2905618a353b` |
 | Lectura pública de `README.md` vía `raw.githubusercontent.com` | HTTP 200, 4.950 bytes |
-| Archivos en el commit analizado | 6; **7** tras añadir esta guía (ver §3) |
+| Archivos versionados | 7 (ver §3) |
 | Código de integración, pruebas o especificaciones OpenAPI | **No existen en el repositorio** |
 
 ### 0.1 Qué es y qué no es este repositorio
@@ -412,4 +412,4 @@ Pero `SCENARIOS[charging]` **no incluye un paso de mediación**: pasa de Diamete
 
 ---
 
-*Documento de aprendizaje. Las afirmaciones marcadas **[R]** se verificaron sobre el commit `dab1cf9`; las marcadas **[E]** pertenecen al estándar TM Forum y no al repositorio; las marcadas **[D]** son derivaciones de quien escribe; las marcadas **[NV]** no pudieron verificarse.*
+*Documento de aprendizaje. Las afirmaciones marcadas **[R]** se verificaron sobre el commit `dab1cf9` (y siguen vigentes en `4e91e96`); las marcadas **[E]** pertenecen al estándar TM Forum y no al repositorio; las marcadas **[D]** son derivaciones de quien escribe; las marcadas **[NV]** no pudieron verificarse.*
