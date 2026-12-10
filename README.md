@@ -15,8 +15,8 @@ escenarios de integración, desde la perspectiva de un arquitecto técnico de so
 | Archivo | Para qué |
 |---|---|
 | **`index.html`** | Consola de arquitectura: datos, APIs, SID y escenarios para trabajar. |
-| **`academia.html`** | Guía visual de formación: 7 diagramas explicados desde cero, con glosario. |
-| `docs/diagramas-mermaid.md` | Fuentes Mermaid de los 7 diagramas, listas para renderizar. |
+| **`academia.html`** | Guía visual de formación: 9 diagramas explicados desde cero, con glosario. |
+| `docs/diagramas-mermaid.md` | Fuentes Mermaid de los 9 diagramas, listas para renderizar. |
 
 La consola es para quien ya tiene contexto; la guía visual es para quien empieza. Comparten el
 mismo criterio: cada afirmación lleva su nivel de verificación.
@@ -64,7 +64,7 @@ python -m http.server 8080
 
 ```
 index.html                    # consola: estilos, modelo de datos, vistas y diagramas SVG
-academia.html                 # guía visual: 7 diagramas didácticos y glosario
+academia.html                 # guía visual: 9 diagramas didácticos y glosario
 docs/diagramas-mermaid.md     # fuentes Mermaid de los 7 diagramas
 README.md                     # este archivo
 LICENSE                       # MIT

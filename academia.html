@@ -157,10 +157,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <header class="hero">
   <div class="wrap">
     <div class="kicker">Material de formación · BSS/OSS · Nivel introductorio</div>
-    <h1>Tecnotree explicado en siete diagramas</h1>
+    <h1>Tecnotree explicado en nueve diagramas</h1>
     <p>Qué vende, cómo encaja en el framework del sector, cómo se conecta por dentro y por fuera. Cada diagrama tiene un pie que explica qué muestra y por qué importa, y cada afirmación lleva su nivel de verificación: no se rellena ningún hueco con suposiciones.</p>
     <div class="meta">
-      <span>7 diagramas</span><span>Glosario de 22 términos</span><span>Fuentes públicas · dic 2026</span>
+      <span>9 diagramas</span><span>Glosario de 22 términos</span><span>Fuentes públicas · dic 2026</span>
       <a class="backlink" href="index.html">← Volver a la consola de arquitectura</a>
     </div>
   </div>
@@ -175,9 +175,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <a href="#d3"><span class="n">03</span>Arquitectura y capas</a>
       <a href="#d4"><span class="n">04</span>Orquestación interna</a>
       <a href="#d5"><span class="n">05</span>APIs y escenario</a>
-      <a href="#d6"><span class="n">06</span>Red interna</a>
-      <a href="#d7"><span class="n">07</span>Red externa</a>
-      <a href="#glosario"><span class="n">08</span>Glosario</a>
+      <a href="#d6"><span class="n">06</span>Mapa de APIs</a>
+      <a href="#d7"><span class="n">07</span>Modelo SID</a>
+      <a href="#d8"><span class="n">08</span>Red interna</a>
+      <a href="#d9"><span class="n">09</span>Red externa</a>
+      <a href="#glosario"><span class="n">10</span>Glosario</a>
     </div>
     <div class="note">
       ● documentado<br>
@@ -350,6 +352,80 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="d6">
     <div class="sechead">
       <div class="num">Diagrama 06</div>
+      <h2>Mapa de APIs: el ecosistema en cinco etapas</h2>
+      <p>Las Open APIs de TM Forum ordenadas por el momento del ciclo de vida en que se usan, no por orden alfabético.</p>
+    </div>
+    <div class="rule"></div>
+
+    <div class="legend">
+      <b>Etapa</b>
+      <span class="it"><i class="sw" style="background:var(--violet)"></i>Oferta</span>
+      <span class="it"><i class="sw" style="background:var(--blue)"></i>Cliente y pedido</span>
+      <span class="it"><i class="sw" style="background:var(--amber)"></i>Orquestación</span>
+      <span class="it"><i class="sw" style="background:var(--cyan)"></i>Activación e inventario</span>
+      <span class="it"><i class="sw" style="background:var(--green)"></i>Cobro y consumo</span>
+    </div>
+
+    <div class="diagram">
+      <div class="canvas" id="d6canvas"></div>
+      <div class="bar"><span>Cada tarjeta es un contrato REST con un número TMF estable</span><span>5 etapas · 19 APIs</span></div>
+    </div>
+
+    <div class="caption">
+      <div><h5>Qué muestra</h5><p>Un pipeline de izquierda a derecha: primero se define qué se vende, después se identifica al cliente y se pide, luego se orquesta, se activa, se inventaría y finalmente se cobra. Dentro de cada etapa están las APIs que intervienen.</p></div>
+      <div><h5>Por qué importa</h5><p>El número TMF no es un detalle administrativo: es el contrato. Si dos sistemas hablan TMF622, el pedido viaja entre ellos sin traducciones a medida. Cuanto más corta sea la etapa, más peso tiene cada API — orquestación son solo dos.</p></div>
+    </div>
+    <div class="verif">
+      <span class="tag ok">● APIs de TM Forum</span>
+      <span class="tag partial">◐ certificación por dominio, no por número</span>
+      <span>La versión (v3, v4, v5) se fija en el contrato</span>
+    </div>
+    <div class="callout"><b>Lo que el número no dice.</b> TMF640 identifica la API de activación, pero no su versión ni su perfil de conformidad. Dos implementaciones de TMF640 pueden no ser intercambiables. En un pliego se escribe <i>TMF640 v4</i>, no <i>TMF640</i>.</div>
+  </section>
+
+  <!-- ================= 07 ================= -->
+  <section id="d7">
+    <div class="sechead">
+      <div class="num">Diagrama 07</div>
+      <h2>Modelo SID: cómo se relacionan cliente, servicio y dispositivo</h2>
+      <p>Las entidades del modelo de información de TM Forum que sostienen todo lo anterior, con el cliente arriba y el equipo en la red abajo.</p>
+    </div>
+    <div class="rule"></div>
+
+    <div class="legend">
+      <b>Área</b>
+      <span class="it"><i class="sw" style="background:var(--blue)"></i>Party y cliente</span>
+      <span class="it"><i class="sw" style="background:var(--violet)"></i>Producto</span>
+      <span class="it"><i class="sw" style="background:var(--cyan)"></i>Servicio</span>
+      <span class="it"><i class="sw" style="background:var(--green)"></i>Recurso</span>
+    </div>
+
+    <div class="diagram">
+      <div class="canvas" id="d7canvas"></div>
+      <div class="bar"><span>Flechas verticales: el nivel de arriba se apoya en el de abajo</span><span>4 niveles · 11 entidades</span></div>
+    </div>
+
+    <div class="caption">
+      <div><h5>Qué muestra</h5><p>La cadena completa: una persona (Party) adquiere un rol (PartyRole) y se convierte en cliente; el cliente tiene una cuenta y contrata un producto; el producto se entrega mediante un servicio visible (CFS) que se apoya en servicios de red (RFS) y estos en recursos físicos, como un equipo (Device).</p></div>
+      <div><h5>Por qué importa</h5><p>Evita el error más común de un BSS: guardar el número de serie del router en una nota del cliente. El dispositivo pertenece al inventario de recursos, y su vínculo con la persona pasa por un rol o por el servicio que lo usa.</p></div>
+    </div>
+
+    <div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px">
+      <div class="callout blue" style="margin:0"><b>Customer no es una tabla.</b> Es un rol. La misma organización puede ser cliente, proveedor y partner a la vez sin duplicarse.</div>
+      <div class="callout blue" style="margin:0"><b>Device es un recurso.</b> Tiene especificación (marca, modelo) y características (serial, IMEI). No es un atributo del cliente.</div>
+      <div class="callout blue" style="margin:0"><b>CFS y RFS son distintos.</b> El cliente ve el CFS; el RFS es lo que la red necesita y nunca se factura por separado.</div>
+    </div>
+
+    <div class="verif">
+      <span class="tag ok">● entidades y relaciones del SID</span>
+      <span class="tag partial">◐ qué parte implementa Tecnotree por producto</span>
+      <span>Fuente: Information Framework de TM Forum</span>
+    </div>
+  </section>
+  <!-- ================= 08 ================= -->
+  <section id="d8">
+    <div class="sechead">
+      <div class="num">Diagrama 08</div>
       <h2>Topología de red interna</h2>
       <p>Los enlaces entre módulos de Tecnotree y el protocolo que exige cada uno.</p>
     </div>
@@ -361,7 +437,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <span class="it"><i class="ln dot"></i>No verificado</span>
     </div>
     <div class="diagram">
-      <div class="canvas" id="d6canvas"></div>
+      <div class="canvas" id="d8canvas"></div>
       <div class="bar"><span>REST/JSON = Open API de TM Forum sobre HTTPS</span><span>8 nodos · 7 enlaces</span></div>
     </div>
     <div class="caption">
@@ -377,9 +453,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </section>
 
   <!-- ================= 07 ================= -->
-  <section id="d7">
+  <section id="d9">
     <div class="sechead">
-      <div class="num">Diagrama 07</div>
+      <div class="num">Diagrama 09</div>
       <h2>Topología de red externa</h2>
       <p>Los sistemas de terceros con los que un BSS tiene que hablar, y el protocolo de cada frontera.</p>
     </div>
@@ -392,7 +468,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <span class="it"><i class="ln dash"></i>Estándar del dominio</span>
     </div>
     <div class="diagram">
-      <div class="canvas" id="d7canvas"></div>
+      <div class="canvas" id="d9canvas"></div>
       <div class="bar"><span>Cada tercero lleva su tipo de sistema</span><span>10 terceros · 11 enlaces</span></div>
     </div>
     <div class="caption">
@@ -638,11 +714,10 @@ function renderGraph(sel, cfg){
     if(e.l){
       const m = midPoint(p0, p1, p2, p3);
       const w = e.l.length * 5.35 + 12;
-      const rx = horizontal ? m.x - w/2 : m.x + 9;
-      const ry = horizontal ? m.y - 18 : m.y - 8;
-      const tx = horizontal ? m.x : m.x + 15;
+      const rx = m.x - w/2;
+      const ry = horizontal ? m.y - 18 : m.y - 7.5;
       labels.push('<rect x="' + rx + '" y="' + ry + '" width="' + w + '" height="15" rx="3" fill="#ffffff" stroke="#e6ebf0"/>');
-      labels.push('<text x="' + tx + '" y="' + (ry + 10.6) + '" text-anchor="' + (horizontal ? "middle" : "start") + '" font-family="ui-monospace,monospace" font-size="8.4" fill="#43566a">' + esc(e.l) + '</text>');
+      labels.push('<text x="' + m.x + '" y="' + (ry + 10.6) + '" text-anchor="middle" font-family="ui-monospace,monospace" font-size="8.4" fill="#43566a">' + esc(e.l) + '</text>');
     }
   });
 
@@ -711,6 +786,35 @@ function renderSequence(sel, cfg){
   el.innerHTML = out.join("");
 }
 
+/* ---------- mapa de APIs ---------- */
+function renderApiMap(sel, cfg){
+  const el = $(sel); if(!el) return;
+  const W = cfg.w, H = cfg.h, m = 16, gap = 22, n = cfg.stages.length;
+  const colW = (W - 2*m - gap*(n-1)) / n;
+  const out = [];
+  out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mapa de Open APIs por etapa del ciclo" style="width:100%;height:auto">');
+  out.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>');
+  cfg.stages.forEach((st, i) => {
+    const x = m + i*(colW + gap);
+    const tint = TINT[st.c];
+    out.push('<rect x="' + x + '" y="12" width="' + colW + '" height="' + (H-30) + '" rx="10" fill="' + tint[0] + '" stroke="' + tint[1] + '"/>');
+    out.push('<text x="' + (x+14) + '" y="34" font-family="ui-monospace,monospace" font-size="8.4" letter-spacing="1.3" fill="' + C[st.c] + '">ETAPA ' + (i+1) + '</text>');
+    out.push('<text x="' + (x+14) + '" y="54" font-family="Segoe UI,system-ui" font-size="12.4" font-weight="600" fill="#12212f">' + esc(st.t) + '</text>');
+    out.push('<text x="' + (x+14) + '" y="69" font-family="ui-monospace,monospace" font-size="8.2" fill="#5b6f81">' + esc(st.s) + '</text>');
+    st.apis.forEach((a, j) => {
+      const cy = 84 + j*58;
+      out.push('<rect x="' + (x+12) + '" y="' + cy + '" width="' + (colW-24) + '" height="48" rx="7" fill="#ffffff" stroke="#dbe3ea"/>');
+      out.push('<rect x="' + (x+12) + '" y="' + cy + '" width="3.5" height="48" rx="1.75" fill="' + C[st.c] + '"/>');
+      out.push('<text x="' + (x+24) + '" y="' + (cy+21) + '" font-family="ui-monospace,monospace" font-size="10.2" font-weight="700" fill="#12212f">TMF' + a[0] + '</text>');
+      out.push('<text x="' + (x+24) + '" y="' + (cy+36) + '" font-family="Segoe UI,system-ui" font-size="8.6" fill="#5b6f81">' + esc(a[1]) + '</text>');
+    });
+    if(i < n-1){
+      out.push('<text x="' + (x + colW + gap/2) + '" y="' + (H/2 + 5) + '" text-anchor="middle" font-family="Segoe UI,system-ui" font-size="20" fill="#8b9dae">&#8250;</text>');
+    }
+  });
+  out.push('</svg>');
+  el.innerHTML = out.join("");
+}
 /* ---------- 03 · arquitectura por capas ---------- */
 renderGraph("#d3canvas", {
   w: 1200, h: 540, offsetX: 90, label: "Arquitectura por capas de Tecnotree",
@@ -819,7 +923,7 @@ renderSequence("#d5canvas", {
 });
 
 /* ---------- 06 · red interna ---------- */
-renderGraph("#d6canvas", {
+renderGraph("#d8canvas", {
   w: 1040, h: 400, label: "Topología interna y protocolos",
   nodes: [
     {id:"crm",  t:"CRM", s:"cliente y casos", c:"violet", x:40,  y:44, w:180, h:56},
@@ -843,7 +947,7 @@ renderGraph("#d6canvas", {
 });
 
 /* ---------- 07 · red externa ---------- */
-renderGraph("#d7canvas", {
+renderGraph("#d9canvas", {
   w: 1100, h: 660, label: "Frontera con sistemas de terceros",
   nodes: [
     {id:"ocs",  t:"Charging (OCS)", s:"Tecnotree", c:"green", x:40, y:40,  w:210, h:56},
@@ -876,6 +980,62 @@ renderGraph("#d7canvas", {
     {f:"med",  t:"smsc", l:"SMPP", st:"d"},
     {f:"ord",  t:"oss",  l:"TMF641 / TMF640", st:"s"},
     {f:"mkt",  t:"dev",  l:"API REST · CAMARA", st:"d"}
+  ]
+});
+
+/* ---------- 06 · mapa de APIs ---------- */
+renderApiMap("#d6canvas", {
+  w: 1100, h: 400,
+  stages: [
+    {t:"Oferta", s:"qué se puede vender", c:"violet", apis:[
+      ["620","Product Catalog"],["633","Service Catalog"],["679","Offering Qualification"],["648","Quote"]]},
+    {t:"Cliente y pedido", s:"quién compra y qué pide", c:"blue", apis:[
+      ["632","Party"],["629","Customer"],["666","Account"],["622","Product Order"]]},
+    {t:"Orquestación", s:"cómo se descompone", c:"amber", apis:[
+      ["641","Service Order"],["652","Resource Order"]]},
+    {t:"Activación e inventario", s:"qué se ejecuta y qué existe", c:"cyan", apis:[
+      ["640","Service Activation"],["638","Service Inventory"],["639","Resource Inventory"],["637","Product Inventory"]]},
+    {t:"Cobro y consumo", s:"cuánto y cómo se paga", c:"green", apis:[
+      ["654","Prepay Balance"],["635","Usage"],["677","Usage Consumption"],["678","Customer Bill"],["676","Payment"]]}
+  ]
+});
+
+/* ---------- 07 · modelo SID ---------- */
+renderGraph("#d7canvas", {
+  w: 1200, h: 670, label: "Modelo SID: de la persona al dispositivo",
+  bands: [
+    {y: 40,  h: 110, c: "blue",   label: "PARTY Y CLIENTE"},
+    {y: 200, h: 110, c: "violet", label: "PRODUCTO"},
+    {y: 360, h: 110, c: "cyan",   label: "SERVICIO"},
+    {y: 520, h: 110, c: "green",  label: "RECURSO"}
+  ],
+  nodes: [
+    {id:"party", t:"Party", s:"persona u organización", c:"blue", x:60, y:82, w:210, h:46},
+    {id:"prole", t:"PartyRole", s:"rol: cliente, partner…", c:"blue", x:370, y:82, w:210, h:46},
+    {id:"cust",  t:"Customer", s:"el rol del que compra", c:"blue", x:680, y:82, w:210, h:46},
+
+    {id:"prod",  t:"Product", s:"lo que el cliente contrató", c:"violet", x:370, y:242, w:210, h:46},
+    {id:"cacct", t:"CustomerAccount", s:"agrupa productos y cargos", c:"violet", x:680, y:242, w:210, h:46},
+    {id:"bacct", t:"BillingAccount", s:"donde se emite la factura", c:"violet", x:960, y:242, w:210, h:46},
+
+    {id:"cfs",   t:"Service (CFS)", s:"lo que el cliente percibe", c:"cyan", x:370, y:402, w:210, h:46},
+    {id:"rfs",   t:"Service (RFS)", s:"lo que la red necesita", c:"cyan", x:680, y:402, w:210, h:46},
+    {id:"bill",  t:"CustomerBill", s:"importes y estado de pago", c:"cyan", x:960, y:402, w:210, h:46},
+
+    {id:"res",   t:"Resource", s:"puerto, VLAN, IP, número", c:"green", x:680, y:562, w:210, h:46},
+    {id:"dev",   t:"Device", s:"equipo con serial o IMEI", c:"green", x:960, y:562, w:210, h:46}
+  ],
+  edges: [
+    {f:"party", t:"prole", l:"juega rol", st:"s"},
+    {f:"prole", t:"cust",  l:"es un",     st:"s"},
+    {f:"cust",  t:"cacct", l:"posee",     st:"s"},
+    {f:"cacct", t:"prod",  l:"suscribe",  st:"s"},
+    {f:"cacct", t:"bacct", l:"factura en", st:"s"},
+    {f:"bacct", t:"bill",  l:"emite",     st:"s"},
+    {f:"prod",  t:"cfs",   l:"realiza",   st:"s"},
+    {f:"cfs",   t:"rfs",   l:"apoya",     st:"s"},
+    {f:"rfs",   t:"res",   l:"usa",       st:"s"},
+    {f:"res",   t:"dev",   l:"tipo de",   st:"s"}
   ]
 });
 </script>

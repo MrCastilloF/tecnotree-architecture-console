@@ -1,6 +1,6 @@
 # Diagramas en Mermaid — Tecnotree
 
-Fuentes listas para renderizar de la guía visual (`academia.html`). Cada bloque puede pegarse en
+Fuentes listas para renderizar de la guía visual (`academia.html`): nueve diagramas. Cada bloque puede pegarse en
 [Mermaid Live](https://mermaid.live) o en cualquier visor compatible (GitHub, GitLab, Obsidian, VS Code).
 
 **Convención de líneas**
@@ -247,7 +247,108 @@ interna concreta es un patrón de referencia, no una traza documentada por el fa
 
 ---
 
-## 6 · Red interna y protocolos
+## 6 · Mapa de APIs por etapa
+
+```mermaid
+flowchart LR
+  subgraph E1["1 · Oferta"]
+    A620["TMF620 · Product Catalog"]
+    A633["TMF633 · Service Catalog"]
+    A679["TMF679 · Offering Qualification"]
+    A648["TMF648 · Quote"]
+  end
+  subgraph E2["2 · Cliente y pedido"]
+    A632["TMF632 · Party"]
+    A629["TMF629 · Customer"]
+    A666["TMF666 · Account"]
+    A622["TMF622 · Product Order"]
+  end
+  subgraph E3["3 · Orquestación"]
+    A641["TMF641 · Service Order"]
+    A652["TMF652 · Resource Order"]
+  end
+  subgraph E4["4 · Activación e inventario"]
+    A640["TMF640 · Service Activation"]
+    A638["TMF638 · Service Inventory"]
+    A639["TMF639 · Resource Inventory"]
+    A637["TMF637 · Product Inventory"]
+  end
+  subgraph E5["5 · Cobro y consumo"]
+    A654["TMF654 · Prepay Balance"]
+    A635["TMF635 · Usage"]
+    A677["TMF677 · Usage Consumption"]
+    A678["TMF678 · Customer Bill"]
+    A676["TMF676 · Payment"]
+  end
+
+  E1 --> E2 --> E3 --> E4 --> E5
+
+  classDef e1 fill:#f1eaff,stroke:#7c3aed,color:#12212f
+  classDef e2 fill:#e8efff,stroke:#2563eb,color:#12212f
+  classDef e3 fill:#fdf3e3,stroke:#d97706,color:#12212f
+  classDef e4 fill:#e6f6f9,stroke:#0891b2,color:#12212f
+  classDef e5 fill:#e7f5ef,stroke:#059669,color:#12212f
+  class A620,A633,A679,A648 e1
+  class A632,A629,A666,A622 e2
+  class A641,A652 e3
+  class A640,A638,A639,A637 e4
+  class A654,A635,A677,A678,A676 e5
+```
+
+**Qué muestra:** las Open APIs ordenadas por el momento del ciclo de vida en que se usan.
+**Por qué importa:** el número TMF es el contrato, no una etiqueta. La etapa de orquestación tiene
+solo dos APIs: ahí cada una soporta todo el peso del fulfillment.
+Nota: el número no incluye la versión (v3, v4, v5), que se fija en cada contrato.
+
+---
+
+## 7 · Modelo SID
+
+```mermaid
+erDiagram
+    PARTY ||--o{ PARTYROLE : "juega rol"
+    PARTYROLE ||--|| CUSTOMER : "es un"
+    CUSTOMER ||--o{ CUSTOMERACCOUNT : "posee"
+    CUSTOMERACCOUNT ||--o{ PRODUCT : "suscribe"
+    CUSTOMERACCOUNT ||--o{ BILLINGACCOUNT : "factura en"
+    BILLINGACCOUNT ||--o{ CUSTOMERBILL : "emite"
+    PRODUCT ||--o{ SERVICE_CFS : "realiza"
+    SERVICE_CFS ||--o{ SERVICE_RFS : "apoya"
+    SERVICE_RFS ||--o{ RESOURCE : "usa"
+    RESOURCE ||--o{ DEVICE : "tipo de"
+
+    PARTY {
+        string partyId
+        string name
+    }
+    CUSTOMER {
+        string customerId
+        string segment
+    }
+    PRODUCT {
+        string productId
+        string offeringId
+        string state
+    }
+    RESOURCE {
+        string resourceId
+        string resourceType
+    }
+    DEVICE {
+        string serialNumber
+        string imei
+        string model
+    }
+```
+
+**Qué muestra:** la cadena completa de entidades del Information Framework, del cliente al equipo.
+**Por qué importa:** cada salto cambia de sistema responsable y de API (637 producto, 638 servicio,
+639 recurso). Guardar el serial del router en el CRM rompe esa cadena y con ella la trazabilidad.
+`Device` habla con la persona a través de `ResourceRole` o del servicio que lo usa, nunca por un
+campo de texto.
+
+---
+## 8 · Red interna y protocolos
 
 ```mermaid
 flowchart LR
@@ -271,7 +372,7 @@ interna y el middleware real no están publicados: solo REST/JSON (Open API) est
 
 ---
 
-## 7 · Red externa y terceros
+## 9 · Red externa y terceros
 
 ```mermaid
 flowchart LR
